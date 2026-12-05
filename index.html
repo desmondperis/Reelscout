@@ -369,7 +369,7 @@ async function showFilmography(person,fromHistory=false){
  try{
   const r=await fetch('/api/filmography?name='+encodeURIComponent(person));
   if(!r.ok)throw new Error('Filmography is temporarily unavailable.');
-  const data=await r.json(),rows=(data.movies||[]).slice(0,40);
+  const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'Filmography is temporarily unavailable.');const rows=(data.movies||[]).slice(0,40);
   let cursor=0;
   async function enrichWorker(){
    while(cursor<rows.length){
@@ -512,7 +512,7 @@ async function restoreRoute(){
 }
 window.addEventListener('popstate',()=>restoreRoute());
 window.addEventListener('hashchange',()=>{if(location.hash)restoreRoute()});
-$('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;load()};
+$('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;if(!$('moviePage').hidden){history.pushState({reelscout:true,hash:'#search'},'','#search');$('moviePage').hidden=true;$('catalog').hidden=false;}load();window.scrollTo({top:0,behavior:'smooth'});};
 $('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
