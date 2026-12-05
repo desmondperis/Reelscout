@@ -27,7 +27,7 @@ main{max-width:1200px;margin:auto;padding:22px 18px 50px}
   <select id="quality"><option value="">All qualities</option><option>480p</option><option>720p</option><option>1080p</option><option>1080p.x265</option><option>2160p</option><option>3D</option></select>
   <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Science Fiction</option><option>Thriller</option><option>War</option></select>
   <select id="minRating" aria-label="Minimum IMDb rating"><option value="">Any rating</option><option value="5">5+ rating</option><option value="6">6+ rating</option><option value="7">7+ rating</option><option value="8">8+ rating</option><option value="9">9+ rating</option></select>
-  <input id="year" type="number" min="1900" max="2099" placeholder="Year" aria-label="Release year" style="width:100px">
+  <select id="year" aria-label="Release year"><option value="">All years</option></select>
   <select id="language" aria-label="Language"><option value="">All languages</option></select>
   <select id="sort" aria-label="Sort by"><option value="date_added">Recently added</option><option value="year">Release year</option><option value="rating">IMDb rating</option><option value="title">Title</option><option value="download_count">Downloads</option><option value="like_count">Likes</option><option value="peers">Seeders</option><option value="seeds">Seeds</option></select>
   <select id="order" aria-label="Sort order"><option value="desc">Descending</option><option value="asc">Ascending</option></select>
@@ -98,6 +98,12 @@ function languageNames(list){
  return [...new Set(list.flatMap(m=>(m.omdbLanguage||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
 }
 
+const yearSelect=$('year');
+for(let y=new Date().getFullYear();y>=1900;y--){
+ const option=document.createElement('option');
+ option.value=String(y); option.textContent=String(y);
+ yearSelect.appendChild(option);
+}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
 function applyLanguageFilter(){
