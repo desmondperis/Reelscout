@@ -215,6 +215,54 @@ button:active:not(:disabled){transform:translateY(0)}
  .movie-page-inner{padding-top:17px}
 }
 </style>
+
+<style>
+/* Button language refinement: flat, quiet, text-led controls */
+button{
+ background:transparent!important;
+ background-image:none!important;
+ color:#c6cad4!important;
+ border:1px solid transparent!important;
+ border-radius:7px!important;
+ box-shadow:none!important;
+ font-weight:560!important;
+ letter-spacing:.005em;
+}
+button:hover:not(:disabled){
+ background:#ffffff0a!important;
+ color:#f2f3f6!important;
+ border-color:#ffffff12!important;
+ box-shadow:none!important;
+ filter:none!important;
+ transform:none!important;
+}
+button:active:not(:disabled){background:#ffffff10!important;transform:none!important}
+button:focus-visible{outline:2px solid #c6a45a!important;outline-offset:2px}
+button:disabled{opacity:.32!important}
+form button[type="submit"],#applyFilters,.torrent-download,.download-actions .torrent-download{
+ color:#e6c477!important;
+ background:#e6c4770d!important;
+ border-color:#e6c47724!important;
+}
+form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disabled),.torrent-download:hover,.download-actions .torrent-download:hover{
+ color:#f1d99d!important;background:#e6c47718!important;border-color:#e6c47748!important;
+}
+.secondary,#reset,.close,.pager button,.subtitle-row button,.subtitle-result button,.subtitle-mini{
+ background:transparent!important;color:#aeb4c1!important;border-color:#ffffff18!important;
+}
+.secondary:hover:not(:disabled),#reset:hover:not(:disabled),.close:hover:not(:disabled),.pager button:hover:not(:disabled){
+ color:#f0f1f4!important;background:#ffffff09!important;border-color:#ffffff30!important;
+}
+.quality-choice{background:transparent!important;color:#b9bec9!important;border-color:#ffffff16!important}
+.quality-choice.selected{background:#e6c4770c!important;color:#e6c477!important;border-color:#e6c47755!important}
+.movie-person button{background:transparent!important;border:0!important;color:#d9bd7c!important;padding:0!important;border-radius:0!important}
+.movie-person button:hover:not(:disabled){background:transparent!important;color:#f0d99e!important;text-decoration:underline}
+.torrent-magnet,.download-actions .torrent-magnet{background:transparent!important;color:#b8beca!important;border-color:#ffffff1c!important}
+.movie-links a{background:transparent;border-color:#ffffff1c;color:#c9b27b}
+.movie-links a:hover{background:#ffffff08;border-color:#ffffff32}
+#toTop{background:#171a22!important;border:1px solid #ffffff20!important;color:#c8cbd3!important}
+.close{border-radius:7px!important}
+</style>
 </head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit">Search</button></form></nav></header>
