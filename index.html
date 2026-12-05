@@ -325,58 +325,61 @@ function applyLanguageFilter(){
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>el.onclick=()=>details(visibleMovies[Number(el.dataset.i)]));
 }
 async function load(){
- $('status').textContent='Loading…';$('grid').innerHTML='';
+ $('status').textContent='Loading movies…';$('grid').innerHTML='';
  $('heading').textContent=query?'Search results':'Latest movies';
+ $('next').disabled=true;$('prev').disabled=page<=1;
  try{
-  const base={limit:20,sort_by:$('sort').value,order_by:$('order').value,with_rt_ratings:true};
+  const base={limit:20,page:1,sort_by:$('sort').value,order_by:$('order').value,with_rt_ratings:true};
   if(query)base.query_term=query;
   if($('quality').value)base.quality=$('quality').value;
   if($('genre').value)base.genre=$('genre').value;
   if($('minRating').value)base.minimum_rating=$('minRating').value;
   if($('year').value)base.year=$('year').value;
-  const clientFilter=Boolean($('language').value||$('ageRating').value);
-  const targetCount=page*20;
-  const matches=[];
-  let upstreamPage=clientFilter?1:page;
-  let upstreamTotal=0;
-  let hasMore=false;
+  const language=$('language').value,age=$('ageRating').value;
+  const clientFilter=Boolean(language||age);
+  const targetCount=page*20,matches=[];
+  let upstreamTotal=0,upstreamPage=clientFilter?1:page,hasMore=false;
   const languagesFound=new Set();
-  while(matches.length<(clientFilter?targetCount:20)){
+  const maxScanPages=clientFilter?Math.min(25,Math.max(page,1)*4):1;
+  while(matches.length<(clientFilter?targetCount:20)&&upstreamPage<=(clientFilter?maxScanPages:page)){
    const result=await jsonp('list_movies',{...base,page:upstreamPage});
    const batch=result.movies||[];
    upstreamTotal=Number(result.movie_count||0);
-   if(!batch.length){hasMore=false;break;}
-   $('status').textContent=clientFilter?'Finding 20 matching titles…':'Loading language information…';
+   if(!batch.length)break;
+   $('status').textContent=clientFilter?'Finding matching titles…':'Preparing movie posters…';
    await enrichLanguages(batch);
-   if($('ageRating').value)await enrichAgeRatings(batch);
-   for(const language of languageNames(batch))languagesFound.add(language);
-   const lang=$('language').value,age=$('ageRating').value;
+   if(age)await enrichAgeRatings(batch);
+   for(const item of batch)for(const name of languageNames([item]))languagesFound.add(name);
    const filtered=batch.filter(m=>{
-    const languageMatch=!lang||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang);
+    const languageMatch=!language||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===language);
     const rated=String(m.omdbRated||'').toUpperCase();
     const ageMatch=!age||(age==='Not Rated'?rated==='NOT RATED':rated===age.toUpperCase());
     return languageMatch&&ageMatch;
    });
    matches.push(...filtered);
    hasMore=upstreamPage*20<upstreamTotal;
-   if(!clientFilter||!hasMore||upstreamPage>=Math.ceil(upstreamTotal/20))break;
+   if(!clientFilter||!hasMore)break;
    upstreamPage++;
   }
   total=upstreamTotal;
   movies=clientFilter?matches.slice((page-1)*20,page*20):matches.slice(0,20);
-  const previous=$('language').value;
-  const languages=[...languagesFound].sort((x,y)=>x.localeCompare(y));
-  $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>`<option value="${esc(l.toLowerCase())}">${esc(l)}</option>`).join('');
+  const previous=language;
+  const languages=[...languagesFound].sort((a,b)=>a.localeCompare(b));
+  $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
   if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
   $('page').textContent='Page '+page;
   $('prev').disabled=page<=1;
-  $('next').disabled=clientFilter?!hasMore:movies.length<20&&page*20>=total;
+  $('next').disabled=clientFilter?!hasMore:page*20<total;
   peopleResults=[];
   if(query){
-   try{const response=await fetch('/api/people-search?q='+encodeURIComponent(query));const data=await response.json();if(response.ok)peopleResults=data.people||[];}catch(e){}
+   try{const response=await fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(3500)});if(response.ok){const data=await response.json();peopleResults=data.people||[];}}catch(e){}
   }
   applyLanguageFilter();
- }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
+  if(clientFilter&&movies.length<20&&hasMore)$('status').textContent='Showing available matches. More results may require a broader filter.';
+ }catch(e){
+  $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
+  $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'</div>';
+ }
 }
 async function showFilmography(person,fromHistory=false,personId=''){
  if(!fromHistory)navigateTo('#person/'+encodeURIComponent(person));
