@@ -325,6 +325,15 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 .status.skeleton-status{color:transparent}
 @media(max-width:800px){.discovery-shelf{grid-template-columns:repeat(4,minmax(0,1fr))}.discovery-hero{min-height:220px}}
 @media(max-width:560px){.catalog-heading{align-items:center}.catalog-heading h1{font-size:30px}.discovery{gap:13px;margin-bottom:21px}.discovery-hero{min-height:205px;padding:20px;background-position:center}.featured-copy p{font-size:13px;max-width:260px}.discovery-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shelf-card strong{font-size:11px}.shelf-head h2,.catalog-grid-head h2{font-size:15px}.catalog-grid-head span,.shelf-head span{font-size:10px}.filters[hidden]{display:none}.filters-shell .filters{grid-template-columns:repeat(2,minmax(0,1fr));max-height:62vh;overflow:auto}.filters-toggle.icon-action{align-self:flex-end}}
+</style><style>
+/* Loading placeholders and keyboard support */
+.skeleton-card{min-width:0}
+.skeleton-poster,.skeleton-line{background:linear-gradient(90deg,#1b1e28 20%,#292d39 38%,#1b1e28 62%);background-size:400% 100%;animation:skeletonPulse 1.35s ease infinite;border-radius:10px}
+.skeleton-poster{aspect-ratio:2/3;width:100%}
+.skeleton-line{height:10px;margin-top:10px;width:82%}
+.skeleton-line.short{width:54%;margin-top:7px}
+@keyframes skeletonPulse{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.movie[role="button"]:focus-visible,.shelf-card:focus-visible{outline:2px solid var(--gold-2);outline-offset:4px;border-radius:12px}
 </style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></nav></header>
@@ -376,10 +385,15 @@ const $=x=>document.getElementById(x);
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
+ const cacheKey='reelscout_api_'+endpoint+'_'+qs.toString();
+ if(endpoint==='list_movies'){
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.time<300000)return cached.data}catch(e){}
+ }
  const response=await fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'}});
  if(!response.ok) throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
  const payload=await response.json();
  if(!payload||payload.status!=='ok') throw new Error(payload?.status_message||'Movie service returned an invalid response.');
+ if(endpoint==='list_movies'){try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:payload.data||{}}))}catch(e){}}
  return payload.data||{};
  /* legacy JSONP fallback below */
 
@@ -497,7 +511,7 @@ function updateWatchlistCount(){$('watchlistCount').textContent=getWatchlist().l
 function isSaved(m){return getWatchlist().some(x=>String(x.id)===String(m.id))}
 function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
 let watchlistMode=false;
-function cardMarkup(m,i){return `<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
+function cardMarkup(m,i){return `<article class="movie" role="button" tabindex="0" aria-label="View ${esc(m.title)}" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
 function updateDiscovery(){
  const list=movies.slice();
  if(!list.length)return;
@@ -532,7 +546,7 @@ function applyLanguageFilter(){
  $('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';
  $('grid').innerHTML=peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('')+visibleMovies.map(cardMarkup).join('');
  [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
- [...$('grid').querySelectorAll('[data-i]')].forEach(el=>el.onclick=()=>details(visibleMovies[Number(el.dataset.i)]));
+ [...$('grid').querySelectorAll('[data-i]')].forEach(el=>{const open=()=>details(visibleMovies[Number(el.dataset.i)]);el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
  [...$('grid').querySelectorAll('[data-save]')].forEach(el=>el.onclick=e=>{e.stopPropagation();toggleWatchlist(visibleMovies[Number(el.dataset.save)])});
  renderActiveFilters();updateWatchlistCount();
 }
@@ -543,7 +557,7 @@ function renderActiveFilters(){
  $('activeFilters').querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{$(b.dataset.clearFilter).value='';page=1;load()});
 }
 async function load(){
- $('status').textContent='Loading movies…';$('grid').innerHTML='';
+ $('status').textContent='Loading movies…';$('grid').innerHTML=Array.from({length:8},()=>'<div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>').join('');
  $('heading').textContent=query?'Search results':'Discover something great';
  watchlistMode=false;$('watchlistView').classList.remove('saved');$('watchlistView').setAttribute('aria-label','Show watchlist');
  $('next').disabled=true;$('prev').disabled=page<=1;
