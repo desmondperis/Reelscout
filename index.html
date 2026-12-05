@@ -823,7 +823,7 @@ async function details(m,fromHistory=false){
 }
 
 let catalogueLoaded=false;
-function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
+function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});}
 function showBrowse(){ $('homePage').hidden=true;$('catalog').hidden=false;$('moviePage').hidden=true;$('navHome').classList.remove('active');$('navBrowse').classList.add('active');$('searchForm').hidden=false;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
 $('navHome').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#home'},'','#home');showHome();};
 $('navBrowse').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#browse'},'','#browse');showBrowse();};
