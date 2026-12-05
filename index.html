@@ -379,6 +379,9 @@ async function load(){
  }catch(e){
   $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
   $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'</div>';
+  // Restore usable pagination after a temporary catalogue/API failure.
+  $('prev').disabled=page<=1;
+  $('next').disabled=total>0?page*20>=total:false;
  }
 }
 async function showFilmography(person,fromHistory=false,personId=''){
