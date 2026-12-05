@@ -31,6 +31,7 @@ main{max-width:1200px;margin:auto;padding:22px 18px 50px}
   <select id="language" aria-label="Language"><option value="">All languages</option></select>
   <select id="sort" aria-label="Sort by"><option value="date_added">Recently added</option><option value="year">Release year</option><option value="rating">IMDb rating</option><option value="title">Title</option><option value="download_count">Downloads</option><option value="like_count">Likes</option><option value="peers">Seeders</option><option value="seeds">Seeds</option></select>
   <select id="order" aria-label="Sort order"><option value="desc">Descending</option><option value="asc">Ascending</option></select>
+  <button id="applyFilters" type="button">Apply filters</button>
   <button class="secondary" id="reset" type="button">Reset</button>
  </div></div>
  <div class="status" id="status">Loading movies…</div><section class="grid" id="grid"></section>
@@ -145,8 +146,7 @@ async function details(m){
  }catch(e){$('detail').innerHTML='<p>'+esc(e.message)+'</p>'}
 }
 $('searchForm').onsubmit=e=>{e.preventDefault();query=$('q').value.trim();page=1;load()};
-['quality','genre','sort','order','minRating','year'].forEach(id=>$(id).addEventListener('change',()=>{page=1;load()}));
-$('language').onchange=applyLanguageFilter;
+$('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
 $('next').onclick=()=>{page++;load()};
