@@ -369,7 +369,7 @@ async function load(){
   if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
   $('page').textContent='Page '+page;
   $('prev').disabled=page<=1;
-  $('next').disabled=clientFilter?!hasMore:page*20<total;
+  $('next').disabled=clientFilter?!hasMore:page*20>=total;
   peopleResults=[];
   if(query){
    try{const response=await fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(3500)});if(response.ok){const data=await response.json();peopleResults=data.people||[];}}catch(e){}
