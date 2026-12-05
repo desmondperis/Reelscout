@@ -282,11 +282,59 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 .filters-toggle.icon-action svg{width:20px;height:20px;color:var(--gold-2)}
 #applyFilters.icon-action,#reset.icon-action{grid-column:span 1}
 @media(max-width:700px){.filters-toggle.icon-action{width:40px;min-width:40px;height:40px}}
+</style><style>
+/* ReelScout discovery redesign */
+.catalog-heading{display:flex;justify-content:space-between;align-items:end;gap:18px}
+.eyebrow{font-size:10px;letter-spacing:.18em;font-weight:800;color:var(--gold);margin-bottom:8px}
+.catalog-heading h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.055em}
+.watchlist-view{width:auto;min-width:50px;padding:0 12px;gap:8px;color:var(--gold-2)}
+.watchlist-view span{font-size:12px;font-weight:700}
+.discovery{display:grid;gap:17px;margin:0 0 28px}
+.discovery-hero{position:relative;min-height:260px;border-radius:20px;overflow:hidden;background:linear-gradient(90deg,#101117 0%,#101117ed 38%,#10111720 100%),linear-gradient(0deg,#090a0f99,transparent),#242633 center/cover;display:flex;align-items:center;padding:clamp(22px,5vw,42px);border:1px solid #ffffff14}
+.featured-copy{max-width:470px;position:relative;z-index:1}
+.featured-copy h2{font-size:clamp(25px,4vw,38px);line-height:1.08;letter-spacing:-.045em;margin:0 0 9px}
+.featured-copy p{color:#c4c6cf;max-width:390px;margin:0 0 18px}
+.featured-cta{background:var(--gold);color:#17130b;border-radius:9px;padding:10px 15px;font-size:13px}
+.quick-browse{display:flex;gap:8px;overflow:auto;padding:2px 0 5px;scrollbar-width:none}
+.quick-browse::-webkit-scrollbar{display:none}
+.quick-chip{white-space:nowrap;padding:8px 13px;border:1px solid #ffffff1c;background:#ffffff06;color:#bfc3ce;border-radius:999px;font-size:12px}
+.quick-chip.active{color:var(--gold-2);border-color:#e8bd5870;background:#e8bd5810}
+.shelf-head,.catalog-grid-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.shelf-head h2,.catalog-grid-head h2{font-size:17px;letter-spacing:-.025em;margin:0}
+.discovery-shelf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.shelf-card{min-width:0;cursor:pointer;position:relative}
+.shelf-card img{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:11px;display:block;background:#20232d;transition:transform .25s}
+.shelf-card:hover img{transform:translateY(-3px)}
+.shelf-card strong{display:block;font-size:12px;line-height:1.3;margin-top:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shelf-card small{color:var(--muted);font-size:11px}
+.filters-shell{display:flex;flex-direction:column;gap:8px}
+.filters-toggle.icon-action{margin-left:0;align-self:flex-end}
+.filters{margin:0}
+.active-filters{display:flex;flex-wrap:wrap;gap:7px;margin:2px 0 0}
+.filter-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid #e8bd5845;background:#e8bd580d;color:var(--gold-2);border-radius:999px;padding:5px 9px;font-size:11px}
+.filter-chip button{all:unset;cursor:pointer;color:inherit;font-size:14px;line-height:1}
+.catalog-grid-head{margin:22px 0 4px}
+.movie{position:relative}
+.movie .poster{border:1px solid #ffffff0d}
+.movie .poster img{background:#20232d}
+.movie .card-save{position:absolute;top:8px;right:8px;z-index:2;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#0b0c12c9;color:white;border:1px solid #ffffff35;backdrop-filter:blur(8px)}
+.movie .card-save.saved{color:var(--gold-2);border-color:#e8bd58a0;background:#17130cdb}
+.movie .card-save svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
+.movie .card-meta{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.movie .quality-label{font-size:10px;color:var(--gold-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.skeleton-status{color:transparent}
+@media(max-width:800px){.discovery-shelf{grid-template-columns:repeat(4,minmax(0,1fr))}.discovery-hero{min-height:220px}}
+@media(max-width:560px){.catalog-heading{align-items:center}.catalog-heading h1{font-size:30px}.discovery{gap:13px;margin-bottom:21px}.discovery-hero{min-height:205px;padding:20px;background-position:center}.featured-copy p{font-size:13px;max-width:260px}.discovery-shelf{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.shelf-card strong{font-size:11px}.shelf-head h2,.catalog-grid-head h2{font-size:15px}.catalog-grid-head span,.shelf-head span{font-size:10px}.filters[hidden]{display:none}.filters-shell .filters{grid-template-columns:repeat(2,minmax(0,1fr));max-height:62vh;overflow:auto}.filters-toggle.icon-action{align-self:flex-end}}
 </style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></nav></header>
 <main id="catalog">
- <div class="top"><div><h1 id="heading">Latest movies</h1><div class="muted" id="count"></div></div>
+ <div class="top"><div class="catalog-heading"><div><div class="eyebrow">YOUR NEXT GREAT FILM STARTS HERE</div><h1 id="heading">Discover something great</h1><div class="muted" id="count"></div></div><button id="watchlistView" class="secondary icon-action watchlist-view" type="button" aria-label="Show watchlist" title="Watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg><span id="watchlistCount">0</span></button></div>
+ <section class="discovery" id="discovery" aria-label="Featured films and discovery">
+  <div class="discovery-hero" id="featuredMovie"><div class="featured-copy"><span class="eyebrow">FEATURED DISCOVERY</span><h2>Find your next favourite</h2><p>Explore films, discover hidden gems and build your watchlist.</p><button type="button" id="surpriseMe" class="featured-cta">Surprise me <span>↗</span></button></div></div>
+  <div class="quick-browse"><button type="button" class="quick-chip active" data-browse="trending">Trending</button><button type="button" class="quick-chip" data-browse="top">Top rated</button><button type="button" class="quick-chip" data-browse="gems">Hidden gems</button><button type="button" class="quick-chip" data-browse="recent">Recently added</button><button type="button" class="quick-chip" data-browse="classics">Classics</button></div>
+  <div class="shelf-head"><h2 id="shelfTitle">Trending picks</h2><span class="muted" id="shelfHint">From the current catalogue</span></div><div class="discovery-shelf" id="discoveryShelf"></div>
+ </section>
  <div class="filters-shell">
   <button type="button" class="filters-toggle icon-action" id="filtersToggle" aria-label="Show filters" title="Show filters" aria-expanded="false" aria-controls="filtersPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="17" r="2"></circle></svg></button>
   <div class="filters" id="filtersPanel" hidden>
@@ -294,6 +342,8 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
   <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Science Fiction</option><option>Thriller</option><option>War</option></select>
   <select id="minRating" aria-label="Minimum IMDb rating"><option value="">Any rating</option><option value="5">5+ rating</option><option value="6">6+ rating</option><option value="7">7+ rating</option><option value="8">8+ rating</option><option value="9">9+ rating</option></select>
   <select id="year" aria-label="Release year"><option value="">All years</option></select>
+  <select id="decade" aria-label="Release decade"><option value="">Any decade</option><option value="2020">2020s</option><option value="2010">2010s</option><option value="2000">2000s</option><option value="1990">1990s</option><option value="1980">1980s</option><option value="1970">1970s</option><option value="1960">1960s</option><option value="1950">1950s</option></select>
+  <select id="runtime" aria-label="Runtime"><option value="">Any runtime</option><option value="short">Under 90 min</option><option value="standard">90–120 min</option><option value="long">Over 120 min</option></select>
   <select id="ageRating" aria-label="Age rating"><option value="">Any age rating</option><option value="G">G</option><option value="PG">PG</option><option value="PG-13">PG-13</option><option value="R">R</option><option value="NC-17">NC-17</option><option value="Not Rated">Not Rated</option></select>
   <select id="language" aria-label="Language"><option value="">All languages</option></select>
   <select id="sort" aria-label="Sort by"><option value="date_added">Recently added</option><option value="year">Release year</option><option value="rating">IMDb rating</option><option value="title">Title</option><option value="download_count">Downloads</option><option value="like_count">Likes</option><option value="peers">Seeders</option><option value="seeds">Seeds</option></select>
@@ -302,6 +352,8 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
   <button class="secondary icon-action" id="reset" type="button" aria-label="Reset filters" title="Reset filters"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"></path><path d="M3 3v5h5"></path></svg></button>
   </div>
  </div></div>
+ <div class="active-filters" id="activeFilters" aria-live="polite"></div>
+ <div class="catalog-grid-head"><h2 id="gridHeading">Browse movies</h2><span class="muted">Select a film to explore</span></div>
  <div class="status" id="status">Loading movies…</div><section class="grid" id="grid"></section>
  <div class="pager"><button class="secondary" id="prev">← Back</button><span class="muted" id="page">1</span><button class="secondary" id="next">Next →</button></div>
 </main>
@@ -439,17 +491,61 @@ for(let y=new Date().getFullYear();y>=1900;y--){
 }
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
+function getWatchlist(){try{return JSON.parse(localStorage.getItem('reelscout_watchlist')||'[]')}catch(e){return []}}
+function saveWatchlist(items){try{localStorage.setItem('reelscout_watchlist',JSON.stringify(items))}catch(e){}updateWatchlistCount()}
+function updateWatchlistCount(){$('watchlistCount').textContent=getWatchlist().length}
+function isSaved(m){return getWatchlist().some(x=>String(x.id)===String(m.id))}
+function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
+let watchlistMode=false;
+function cardMarkup(m,i){return `<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
+function updateDiscovery(){
+ const list=movies.slice();
+ if(!list.length)return;
+ const featured=[...list].sort((a,b)=>Number(b.rating||0)-Number(a.rating||0))[0];
+ const hero=$('featuredMovie');
+ hero.style.backgroundImage='linear-gradient(90deg,#101117 0%,#101117ed 38%,#10111725 100%),linear-gradient(0deg,#090a0f99,transparent),url("'+esc(featured.large_cover_image||featured.background_image||poster(featured))+'")';
+ hero.querySelector('.featured-copy').innerHTML='<span class="eyebrow">FEATURED DISCOVERY · '+esc(featured.year||'')+'</span><h2>'+esc(featured.title)+'</h2><p>★ '+Number(featured.rating||0).toFixed(1)+' / 10 · '+esc((featured.genres||[]).slice(0,2).join(' · ')||'Explore this film')+'</p><button type="button" id="featuredOpen" class="featured-cta">Explore film <span>↗</span></button>';
+ $('featuredOpen').onclick=()=>details(featured);
+ renderShelf('trending',list);
+}
+function renderShelf(mode,list=movies){
+ const sorted=[...list];
+ if(mode==='top')sorted.sort((a,b)=>Number(b.rating||0)-Number(a.rating||0));
+ else if(mode==='gems')sorted.sort((a,b)=>(Number(b.rating||0)-Number(a.rating||0))-(Math.log10(Number(b.download_count||1))-Math.log10(Number(a.download_count||1))));
+ else if(mode==='recent')sorted.sort((a,b)=>Number(b.year||0)-Number(a.year||0));
+ else if(mode==='classics')sorted.sort((a,b)=>Number(a.year||9999)-Number(b.year||9999));
+ else sorted.sort((a,b)=>Number(b.download_count||0)-Number(a.download_count||0));
+ const titles={trending:'Trending picks',top:'Top rated',gems:'Hidden gems',recent:'Recently added',classics:'Classics'};
+ $('shelfTitle').textContent=titles[mode]||'Discover';
+ $('shelfHint').textContent='Based on the current catalogue results';
+ $('discoveryShelf').innerHTML=sorted.slice(0,6).map((m,i)=>'<article class="shelf-card" data-shelf="'+i+'"><img loading="lazy" decoding="async" src="'+esc(poster(m))+'" alt="'+esc(m.title)+' poster"><strong>'+esc(m.title)+'</strong><small>★ '+Number(m.rating||0).toFixed(1)+' · '+esc(m.year||'')+'</small></article>').join('');
+ $('discoveryShelf').querySelectorAll('[data-shelf]').forEach(el=>el.onclick=()=>{const m=sorted[Number(el.dataset.shelf)];details(m)});
+}
 function applyLanguageFilter(){
- visibleMovies=movies;
- $('count').textContent=total.toLocaleString()+' titles · '+visibleMovies.length+' shown on this page';
- $('status').textContent=visibleMovies.length?'':'No movies match these filters.';
- $('grid').innerHTML=peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('')+visibleMovies.map((m,i)=>`<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))} · ${esc(m.omdbLanguage||'Language unavailable')}</div></article>`).join('');
+ let list=watchlistMode?getWatchlist():movies;
+ const decade=$('decade')?.value||'',runtime=$('runtime')?.value||'';
+ if(decade)list=list.filter(m=>Number(m.year)>=Number(decade)&&Number(m.year)<Number(decade)+10);
+ if(runtime)list=list.filter(m=>runtime==='short'?Number(m.runtime)>0&&Number(m.runtime)<90:runtime==='standard'?Number(m.runtime)>=90&&Number(m.runtime)<=120:Number(m.runtime)>120);
+ visibleMovies=list;
+ $('count').textContent=(watchlistMode?list.length:total.toLocaleString())+' titles · '+visibleMovies.length+' shown';
+ $('status').textContent=visibleMovies.length?'':'No movies match these filters. Try changing your filters or clearing the watchlist.';
+ $('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';
+ $('grid').innerHTML=peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('')+visibleMovies.map(cardMarkup).join('');
  [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>el.onclick=()=>details(visibleMovies[Number(el.dataset.i)]));
+ [...$('grid').querySelectorAll('[data-save]')].forEach(el=>el.onclick=e=>{e.stopPropagation();toggleWatchlist(visibleMovies[Number(el.dataset.save)])});
+ renderActiveFilters();updateWatchlistCount();
+}
+function renderActiveFilters(){
+ const ids=['quality','genre','minRating','year','decade','runtime','ageRating','language'];
+ const labels={quality:'Quality',genre:'Genre',minRating:'Rating',year:'Year',decade:'Decade',runtime:'Runtime',ageRating:'Age',language:'Language'};
+ $('activeFilters').innerHTML=ids.filter(id=>$(id)&&$(id).value).map(id=>'<span class="filter-chip">'+labels[id]+': '+esc($(id).selectedOptions[0]?.textContent||$(id).value)+' <button type="button" data-clear-filter="'+id+'" aria-label="Remove '+labels[id]+' filter">×</button></span>').join('');
+ $('activeFilters').querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{$(b.dataset.clearFilter).value='';page=1;load()});
 }
 async function load(){
  $('status').textContent='Loading movies…';$('grid').innerHTML='';
- $('heading').textContent=query?'Search results':'Latest movies';
+ $('heading').textContent=query?'Search results':'Discover something great';
+ watchlistMode=false;$('watchlistView').classList.remove('saved');$('watchlistView').setAttribute('aria-label','Show watchlist');
  $('next').disabled=true;$('prev').disabled=page<=1;
  try{
   const base={limit:20,page:1,sort_by:$('sort').value,order_by:$('order').value,with_rt_ratings:true};
@@ -498,6 +594,7 @@ async function load(){
    try{const response=await fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(3500)});if(response.ok){const data=await response.json();peopleResults=data.people||[];}}catch(e){}
   }
   applyLanguageFilter();
+  updateDiscovery();
   if(clientFilter&&movies.length<20&&hasMore)$('status').textContent='Showing available matches. More results may require a broader filter.';
  }catch(e){
   $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
@@ -706,22 +803,26 @@ $('filtersToggle').addEventListener('click',()=>{
  $('filtersPanel').hidden=expanded;
 });
 $('applyFilters').onclick=()=>{page=1;load()};
-$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
+$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
 $('next').onclick=()=>{page++;load()};
 
 try{
  const saved=JSON.parse(localStorage.getItem('reelscout_catalog_state')||'null');
  if(saved){
-  for(const key of ['quality','genre','minRating','year','ageRating','language','sort','order'])if(saved[key]!=null&&$(key))$(key).value=saved[key];
+  for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])if(saved[key]!=null&&$(key))$(key).value=saved[key];
   if(saved.query){$('q').value=saved.query;query=saved.query;$('clearSearch').hidden=false;}
   if(saved.page)page=saved.page;
  }
 }catch(e){}
-function saveCatalogState(){try{const state={query,page};for(const key of ['quality','genre','minRating','year','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
+function saveCatalogState(){try{const state={query,page};for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
 $('searchForm').addEventListener('submit',()=>saveCatalogState());
 $('applyFilters').addEventListener('click',()=>saveCatalogState());
 $('prev').addEventListener('click',()=>saveCatalogState());
 $('next').addEventListener('click',()=>saveCatalogState());
+$('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('prev').hidden=true;$('next').hidden=true;}else{$('prev').hidden=false;$('next').hidden=false;load();}};
+$('surpriseMe').onclick=()=>{const pool=movies.length?movies:getWatchlist();if(pool.length)details(pool[Math.floor(Math.random()*pool.length)]);};
+document.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-browse]').forEach(x=>x.classList.toggle('active',x===b));renderShelf(b.dataset.browse);});
+updateWatchlistCount();
 if(location.hash)restoreRoute();else load();
 </script></body></html>
