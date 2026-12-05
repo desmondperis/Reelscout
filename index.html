@@ -387,7 +387,7 @@ async function showFilmography(person,fromHistory=false){
   }
   await Promise.all(Array.from({length:5},worker));
   const cards=rows.map((m,i)=>{
-   const y=m.yts||{},img=y.medium_cover_image||y.large_cover_image||'';
+   const y=m.yts||{},img=y.medium_cover_image||y.large_cover_image||(m.poster_path?'https://image.tmdb.org/t/p/w342'+m.poster_path:'');
    return '<article class="filmography-card" data-film-index="'+i+'">'+(img?'<img class="filmography-poster" loading="lazy" src="'+esc(img)+'" alt="">':'<div class="filmography-poster filmography-placeholder">🎬</div>')+'<div class="filmography-copy"><b>'+esc(y.title||m.title)+'</b><span>'+esc(y.year||m.year||'Year unknown')+' · '+esc(m.role||'Film')+'</span>'+(y.rating?'<span class="filmography-rating">★ '+Number(y.rating).toFixed(1)+'/10</span>':'')+'</div></article>';
   }).join('');
   $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(data.person||person)+'</h1><p class="muted">'+rows.length+' credited titles · Director and cast credits</p><div class="filmography-grid">'+cards+'</div>';
