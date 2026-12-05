@@ -72,6 +72,7 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
   <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Science Fiction</option><option>Thriller</option><option>War</option></select>
   <select id="minRating" aria-label="Minimum IMDb rating"><option value="">Any rating</option><option value="5">5+ rating</option><option value="6">6+ rating</option><option value="7">7+ rating</option><option value="8">8+ rating</option><option value="9">9+ rating</option></select>
   <select id="year" aria-label="Release year"><option value="">All years</option></select>
+  <select id="ageRating" aria-label="Age rating"><option value="">Any age rating</option><option value="G">G</option><option value="PG">PG</option><option value="PG-13">PG-13</option><option value="R">R</option><option value="NC-17">NC-17</option><option value="Not Rated">Not Rated</option></select>
   <select id="language" aria-label="Language"><option value="">All languages</option></select>
   <select id="sort" aria-label="Sort by"><option value="date_added">Recently added</option><option value="year">Release year</option><option value="rating">IMDb rating</option><option value="title">Title</option><option value="download_count">Downloads</option><option value="like_count">Likes</option><option value="peers">Seeders</option><option value="seeds">Seeds</option></select>
   <select id="order" aria-label="Sort order"><option value="desc">Descending</option><option value="asc">Ascending</option></select>
@@ -139,6 +140,40 @@ function omdbById(imdbId){
 async function enrichLanguages(list){
  list.forEach(item=>{ item.omdbLanguage=item.language||''; });
 }
+function omdbRatedById(imdbId){
+ return new Promise(resolve=>{
+  if(!imdbId){resolve('');return}
+  const key='reelscout_rated_'+imdbId;
+  try{
+   const cached=localStorage.getItem(key);
+   if(cached!==null){resolve(cached);return}
+  }catch(e){}
+  const cb='omdb_rate_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
+  const script=document.createElement('script'),url=new URL('https://www.omdbapi.com/');
+  url.searchParams.set('i',imdbId);url.searchParams.set('apikey',OMDB_KEY);url.searchParams.set('callback',cb);
+  const timer=setTimeout(()=>{cleanup();resolve('')},9000);
+  function cleanup(){clearTimeout(timer);delete window[cb];script.remove()}
+  window[cb]=data=>{
+   cleanup();
+   let rated=data&&data.Response==='True'&&data.Rated&&data.Rated!=='N/A'?String(data.Rated).trim():'';
+   if(/^unrated$/i.test(rated))rated='Not Rated';
+   try{localStorage.setItem(key,rated)}catch(e){}
+   resolve(rated);
+  };
+  script.onerror=()=>{cleanup();resolve('')};
+  script.src=url.toString();document.head.appendChild(script);
+ });
+}
+async function enrichAgeRatings(list){
+ let cursor=0;
+ async function worker(){
+  while(cursor<list.length){
+   const item=list[cursor++];
+   item.omdbRated=await omdbRatedById(item.imdb_code);
+  }
+ }
+ await Promise.all(Array.from({length:4},()=>worker()));
+}
 function languageNames(list){
  return [...new Set(list.flatMap(m=>(m.omdbLanguage||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
 }
@@ -152,8 +187,13 @@ for(let y=new Date().getFullYear();y>=1900;y--){
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
 function applyLanguageFilter(){
- const lang=$('language').value;
- visibleMovies=lang?movies.filter(m=>(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang)):movies.slice();
+ const lang=$('language').value, age=$('ageRating').value;
+ visibleMovies=movies.filter(m=>{
+  const languageMatch=!lang||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang);
+  const rated=String(m.omdbRated||'').toUpperCase();
+  const ageMatch=!age||(age==='Not Rated'?rated==='NOT RATED':rated===age.toUpperCase());
+  return languageMatch&&ageMatch;
+ });
  $('count').textContent=total.toLocaleString()+' titles · '+visibleMovies.length+' shown on this page';
  $('status').textContent=visibleMovies.length?'':(movies.length?'No movies in this language on this page.':'No movies found.');
  $('grid').innerHTML=visibleMovies.map((m,i)=>`<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))} · ${esc(m.omdbLanguage||'Language unavailable')}</div></article>`).join('');
@@ -172,6 +212,10 @@ async function load(){
   const d=await jsonp('list_movies',p);movies=d.movies||[];total=Number(d.movie_count||0);
   $('status').textContent='Loading language information…';
   await enrichLanguages(movies);
+  if($('ageRating').value){
+   $('status').textContent='Checking age ratings with IMDb/OMDb…';
+   await enrichAgeRatings(movies);
+  }
   const previous=$('language').value;
   const languages=languageNames(movies);
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>`<option value="${esc(l.toLowerCase())}">${esc(l)}</option>`).join('');
@@ -191,7 +235,7 @@ async function details(m){
 }
 $('searchForm').onsubmit=e=>{e.preventDefault();query=$('q').value.trim();page=1;load()};
 $('applyFilters').onclick=()=>{page=1;load()};
-$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';query='';page=1;load()};
+$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
 $('next').onclick=()=>{page++;load()};
 $('close').onclick=()=>$('modal').classList.remove('show');
