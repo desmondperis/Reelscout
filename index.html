@@ -143,6 +143,27 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
 #page{display:none}
 @media(max-width:560px){.pager{justify-content:flex-start;gap:3px;margin:12px 0 6px}.pager button{font-size:10px;padding:3px 3px}.page-numbers{gap:2px}.page-numbers button{font-size:10px;padding:2px}.page-jump{font-size:9px;gap:2px}.page-jump input{width:32px;padding:3px 2px;font-size:10px}}
 @media(max-width:560px){.pager{gap:6px}.pager button{font-size:11px;padding:3px 5px}.page-numbers{gap:4px}.page-numbers button{min-width:0;padding:2px 3px;font-size:11px}.page-jump{width:100%;justify-content:center;margin-top:5px}}
+
+/* Single-line, compact pagination matching the reference layout */
+.pager{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:clamp(3px,.65vw,9px)!important;width:100%;max-width:100%;overflow:visible!important;white-space:nowrap!important;margin:18px auto 10px!important;padding:0 2px;box-sizing:border-box}
+.pager button{flex:0 0 auto!important;min-width:0!important;padding:4px 5px!important;font-size:clamp(10px,1.05vw,13px)!important;line-height:1.2!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+.pager button:disabled{opacity:.35}
+.page-numbers{display:flex!important;flex:0 1 auto!important;flex-wrap:nowrap!important;align-items:center;justify-content:center;gap:clamp(2px,.5vw,7px)!important;min-width:0}
+.page-numbers button{padding:3px 4px!important;font-size:clamp(10px,1.05vw,13px)!important}
+.page-numbers button.current{color:var(--gold-2)!important;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.page-ellipsis{font-size:11px;padding:0 1px;color:var(--muted)}
+.page-jump{display:flex!important;flex:0 0 auto!important;align-items:center;gap:4px!important;font-size:clamp(10px,1vw,12px)!important;white-space:nowrap}
+.page-jump input{width:clamp(34px,4vw,48px)!important;min-width:0!important;padding:4px 3px!important;font-size:12px!important;box-sizing:border-box}
+#page{display:none!important}
+@media(max-width:600px){
+ .pager{justify-content:center!important;gap:2px!important;margin:14px auto 8px!important}
+ .pager button{font-size:10px!important;padding:3px 3px!important}
+ .page-numbers{gap:1px!important}
+ .page-numbers button{font-size:10px!important;padding:2px 2px!important}
+ .page-jump{gap:2px!important;font-size:9px!important}
+ .page-jump input{width:31px!important;padding:3px 1px!important;font-size:10px!important}
+ .page-ellipsis{font-size:9px}
+}
 </style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
@@ -393,12 +414,10 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
  <div class="catalog-grid-head"><h2 id="gridHeading">Browse movies</h2><span class="muted">Select a film to explore</span></div>
  <div class="status" id="status">Loading movies…</div><section class="grid" id="grid"></section>
  <div class="pager" id="pagerControls">
-  <button class="secondary" id="firstPage" type="button">First</button>
-  <button class="secondary" id="prev" type="button">← Back</button>
+  <button class="secondary" id="prev" type="button">‹ Back</button>
   <div class="page-numbers" id="pageNumbers" aria-label="Page numbers"></div>
-  <button class="secondary" id="next" type="button">Next →</button>
-  <button class="secondary" id="lastPage" type="button">Last</button>
-  <label class="page-jump">Go to <input id="pageJump" type="number" min="1" inputmode="numeric" aria-label="Page number"><button class="secondary" id="goPage" type="button">Go</button></label>
+  <button class="secondary" id="next" type="button">Next ›</button>
+  <label class="page-jump">Page <input id="pageJump" type="number" min="1" inputmode="numeric" aria-label="Page number"><button class="secondary" id="goPage" type="button">Go</button></label>
   <span class="muted" id="page" aria-live="polite">Page 1</span>
  </div>
 </main>
@@ -871,12 +890,14 @@ $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating')
 function renderPagination(){
  const pages=Math.max(1,Math.ceil(total/20));
  const current=Math.min(Math.max(1,page),pages);
- $('firstPage').disabled=current<=1;$('prev').disabled=current<=1;
- $('next').disabled=current>=pages;$('lastPage').disabled=current>=pages;
+ $('prev').disabled=current<=1;
+ $('next').disabled=current>=pages;
  $('page').textContent='Page '+current+' of '+pages;
  $('pageJump').max=String(pages);$('pageJump').placeholder=String(current);
  const nums=new Set([1]);
- for(let n=Math.max(2,current-1);n<=Math.min(pages-1,current+1);n++)nums.add(n);
+ const narrow=window.innerWidth<=600;
+ const before=narrow?1:3, after=narrow?1:2;
+ for(let n=Math.max(2,current-before);n<=Math.min(pages-1,current+after);n++)nums.add(n);
  if(pages>1)nums.add(pages);
  const sorted=[...nums].sort((a,b)=>a-b);let previous=0,html='';
  for(const n of sorted){
@@ -893,8 +914,6 @@ function goToPage(target){
  if(!Number.isFinite(nextPage)||nextPage===page)return;
  page=nextPage;load();
 }
-$('firstPage').onclick=()=>goToPage(1);
-$('lastPage').onclick=()=>goToPage(Math.ceil(total/20));
 $('prev').onclick=()=>goToPage(page-1);
 $('next').onclick=()=>goToPage(page+1);
 $('goPage').onclick=()=>{const value=Number($('pageJump').value);if($('pageJump').value.trim())goToPage(value);};
