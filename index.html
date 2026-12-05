@@ -128,23 +128,20 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
 }
 .catalog-heading{display:none!important}
 
-.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px 0 12px}
-.pager button{min-width:0;padding:8px 11px}
-.page-numbers{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
-.page-numbers button{min-width:0;padding:2px 4px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:12px;line-height:1.2}
-.page-numbers button:hover:not(:disabled){color:var(--text)!important;background:transparent!important}
-.page-numbers button.current{color:var(--gold-2)!important;font-weight:750;text-decoration:underline;text-underline-offset:3px;border:0!important;background:transparent!important}
-.pager{gap:7px;margin:18px 0 8px;font-size:11px}
-.pager button{min-width:0;padding:3px 6px;font-size:11px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+.pager{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:5px;margin:16px 0 8px;width:100%;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.pager::-webkit-scrollbar{display:none}
+.pager button{flex:0 0 auto;min-width:0;padding:3px 5px;font-size:11px;line-height:1.2;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
 .pager button:hover:not(:disabled){color:var(--text)!important;background:transparent!important}
 .pager button:disabled{opacity:.35}
-.page-ellipsis{font-size:11px;padding:0 1px}
-.page-jump{gap:4px;font-size:11px}
-.page-jump input{width:42px;padding:4px 5px;font-size:11px;border-radius:5px}
-.page-numbers button.current{border-color:var(--gold-2);color:var(--gold-2);background:#d8b45a12}
-.page-ellipsis{color:var(--muted);padding:0 3px}
-.page-jump{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-.page-jump input{width:62px;min-width:0;padding:8px 6px;background:#11141b;color:var(--text);border:1px solid var(--line);border-radius:8px}
+.page-numbers{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:center;justify-content:center;gap:3px}
+.page-numbers button{min-width:0;padding:2px 3px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:11px;line-height:1.2}
+.page-numbers button:hover:not(:disabled){color:var(--text)!important;background:transparent!important}
+.page-numbers button.current{color:var(--gold-2)!important;font-weight:750;text-decoration:underline;text-underline-offset:3px}
+.page-ellipsis{color:var(--muted);font-size:10px;padding:0 1px}
+.page-jump{display:flex;flex:0 0 auto;align-items:center;gap:3px;color:var(--muted);font-size:10px}
+.page-jump input{width:36px;min-width:0;padding:3px 4px;font-size:10px;background:#11141b;color:var(--text);border:1px solid var(--line);border-radius:5px}
+#page{display:none}
+@media(max-width:560px){.pager{justify-content:flex-start;gap:3px;margin:12px 0 6px}.pager button{font-size:10px;padding:3px 3px}.page-numbers{gap:2px}.page-numbers button{font-size:10px;padding:2px}.page-jump{font-size:9px;gap:2px}.page-jump input{width:32px;padding:3px 2px;font-size:10px}}
 @media(max-width:560px){.pager{gap:6px}.pager button{font-size:11px;padding:3px 5px}.page-numbers{gap:4px}.page-numbers button{min-width:0;padding:2px 3px;font-size:11px}.page-jump{width:100%;justify-content:center;margin-top:5px}}
 </style><style>
 /* Mobile viewport and alignment normalization */
@@ -879,8 +876,8 @@ function renderPagination(){
  $('page').textContent='Page '+current+' of '+pages;
  $('pageJump').max=String(pages);$('pageJump').placeholder=String(current);
  const nums=new Set([1]);
- for(let n=current;n<=Math.min(pages,current+4);n++)nums.add(n);
- for(let n=Math.max(1,pages-2);n<=pages;n++)nums.add(n);
+ for(let n=Math.max(2,current-1);n<=Math.min(pages-1,current+1);n++)nums.add(n);
+ if(pages>1)nums.add(pages);
  const sorted=[...nums].sort((a,b)=>a-b);let previous=0,html='';
  for(const n of sorted){
   if(previous&&n-previous>1)html+='<span class="page-ellipsis">…</span>';
