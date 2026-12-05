@@ -97,7 +97,11 @@ export async function onRequest({ request, params, env }) {
         signal:AbortSignal.timeout(15000)
       });
       const data = await response.json();
-      return Response.json(data,{status:response.status,headers:{"Cache-Control":"no-store"}});
+      if (!response.ok) {
+        const detail = Array.isArray(data?.errors) ? data.errors.join("; ") : (data?.message || data?.error || "OpenSubtitles rejected the request.");
+        return Response.json({ error:"OpenSubtitles HTTP " + response.status + ": " + detail }, { status:response.status,headers:{"Cache-Control":"no-store"} });
+      }
+      return Response.json(data,{headers:{"Cache-Control":"no-store"}});
     } catch (error) { return Response.json({error:"OpenSubtitles could not be reached."},{status:502}); }
   }
 
@@ -114,7 +118,11 @@ export async function onRequest({ request, params, env }) {
         signal:AbortSignal.timeout(15000)
       });
       const data=await response.json();
-      return Response.json(data,{status:response.status,headers:{"Cache-Control":"no-store"}});
+      if (!response.ok) {
+        const detail = Array.isArray(data?.errors) ? data.errors.join("; ") : (data?.message || data?.error || "OpenSubtitles rejected the download.");
+        return Response.json({ error:"OpenSubtitles HTTP " + response.status + ": " + detail }, { status:response.status,headers:{"Cache-Control":"no-store"} });
+      }
+      return Response.json(data,{headers:{"Cache-Control":"no-store"}});
     } catch(error){return Response.json({error:"Subtitle download could not be started."},{status:502});}
   }
   const allowed = new Set(["list_movies", "movie_details"]);
