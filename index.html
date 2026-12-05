@@ -263,12 +263,23 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 #toTop{background:#171a22!important;border:1px solid #ffffff20!important;color:#c8cbd3!important}
 .close{border-radius:7px!important}
 </style>
-</head>
+<style>
+/* Collapsible catalogue filters */
+.filters-shell{width:100%;margin-top:0}
+.filters-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 14px;background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:12px;font-size:13px;font-weight:650;box-shadow:none}
+.filters-toggle:hover{background:#ffffff08;border-color:#ffffff30;box-shadow:none;transform:none;color:var(--text)}
+.filters-toggle[aria-expanded="true"]{border-radius:12px 12px 0 0;border-bottom-color:transparent}
+.filters-toggle-icon{font-size:19px;line-height:1;color:var(--gold-2)}
+.filters[hidden]{display:none}
+.filters-shell .filters{border-radius:0 0 14px 14px;border-top:0;box-shadow:none}
+</style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit">Search</button></form></nav></header>
 <main id="catalog">
  <div class="top"><div><h1 id="heading">Latest movies</h1><div class="muted" id="count"></div></div>
- <div class="filters">
+ <div class="filters-shell">
+  <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false" aria-controls="filtersPanel"><span>Filters</span><span class="filters-toggle-icon" aria-hidden="true">+</span></button>
+  <div class="filters" id="filtersPanel" hidden>
   <select id="quality"><option value="">All qualities</option><option>480p</option><option>720p</option><option>1080p</option><option>1080p.x265</option><option>2160p</option><option>3D</option></select>
   <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Science Fiction</option><option>Thriller</option><option>War</option></select>
   <select id="minRating" aria-label="Minimum IMDb rating"><option value="">Any rating</option><option value="5">5+ rating</option><option value="6">6+ rating</option><option value="7">7+ rating</option><option value="8">8+ rating</option><option value="9">9+ rating</option></select>
@@ -279,6 +290,7 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
   <select id="order" aria-label="Sort order"><option value="desc">Descending</option><option value="asc">Ascending</option></select>
   <button id="applyFilters" type="button">Apply filters</button>
   <button class="secondary" id="reset" type="button">Reset</button>
+  </div>
  </div></div>
  <div class="status" id="status">Loading movies…</div><section class="grid" id="grid"></section>
  <div class="pager"><button class="secondary" id="prev">← Back</button><span class="muted" id="page">1</span><button class="secondary" id="next">Next →</button></div>
@@ -676,6 +688,12 @@ async function restoreRoute(){
 window.addEventListener('popstate',()=>restoreRoute());
 window.addEventListener('hashchange',()=>{if(location.hash)restoreRoute()});
 $('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;if(!$('moviePage').hidden){history.pushState({reelscout:true,hash:'#search'},'','#search');$('moviePage').hidden=true;$('catalog').hidden=false;}load();window.scrollTo({top:0,behavior:'smooth'});};
+$('filtersToggle').addEventListener('click',()=>{
+ const expanded=$('filtersToggle').getAttribute('aria-expanded')==='true';
+ $('filtersToggle').setAttribute('aria-expanded',String(!expanded));
+ $('filtersPanel').hidden=expanded;
+ $('filtersToggle').querySelector('.filters-toggle-icon').textContent=expanded?'+':'−';
+});
 $('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
