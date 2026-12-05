@@ -474,11 +474,30 @@ async function details(m,fromHistory=false){
      <div class="movie-links"><a href="https://www.imdb.com/title/${encodeURIComponent(x.imdb_code||m.imdb_code||'')}/" target="_blank" rel="noopener">IMDb page ↗</a></div>
     </div>
    </div>
-   <section class="movie-section"><h2>Official trailer</h2>${trailer?'<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(trailer)+'" title="'+esc(title)+' trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>':'<div class="trailer-empty">A YouTube trailer is not available for this title.</div>'}</section>
+   <section class="movie-section"><h2>Official trailer</h2><div id="trailerContainer">${trailer?'<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(trailer)+'" title="'+esc(title)+' trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>':'<div class="trailer-empty">Looking for the official trailer…</div>'}</div></section>
    <section class="movie-section"><h2>Watch movie</h2><div class="stream-provider-tabs" id="streamProviderTabs" role="group" aria-label="Streaming sources"><button type="button" class="stream-provider active" disabled>Source 1</button><button type="button" class="stream-provider" disabled>Source 2</button></div><div class="stream-player-shell" id="streamPlayer"><div class="stream-player-screen"><div><span class="stream-play-icon">▶</span><strong>ReelScout player</strong><p id="streamPlayerMessage">No authorised streaming source is connected for this title.</p></div></div><div class="stream-player-controls"><small id="streamPlayerStatus">Ready when a source is configured</small><span class="stream-player-note">External playback</span></div></div></section>
    <section class="movie-section"><h2>Director</h2><div class="movie-people">${directorHtml||'<div class="muted">Director information unavailable</div>'}</div></section><section class="movie-section"><h2>Cast</h2><div class="movie-people">${castHtml}</div></section>
 
   `;
+  if(!trailer){
+   const container=$('trailerContainer');
+   fetch('/api/movie-trailer?imdb_id='+encodeURIComponent(x.imdb_code||m.imdb_code||'')+'&title='+encodeURIComponent(title)+'&year='+encodeURIComponent(x.year||m.year||''),{headers:{'Accept':'application/json'}})
+    .then(response=>response.ok?response.json():Promise.reject(new Error('Trailer lookup failed')))
+    .then(data=>{
+     if(!container||!container.isConnected||window.currentMovie!==m)return;
+     if(data.trailer){
+      container.innerHTML='<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(data.trailer)+'" title="'+esc(title)+' official trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
+     }else{
+      const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(title+' '+(x.year||m.year||'')+' official trailer');
+      container.innerHTML='<div class="trailer-empty">No trailer was listed in the movie catalogue. <a href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for this trailer ↗</a></div>';
+     }
+    }).catch(()=>{
+     if(container&&container.isConnected&&window.currentMovie===m){
+      const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(title+' '+(x.year||m.year||'')+' official trailer');
+      container.innerHTML='<div class="trailer-empty">Could not verify a trailer automatically. <a href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></div>';
+     }
+    });
+  }
   document.querySelectorAll('[data-quality-index]').forEach(button=>{button.addEventListener('click',()=>{const index=button.dataset.qualityIndex;document.querySelectorAll('.quality-choice').forEach(b=>b.classList.toggle('selected',b===button));document.querySelectorAll('.download-actions').forEach(panel=>panel.classList.toggle('show',panel.dataset.downloadIndex===index));});});
   document.querySelectorAll('[data-person]').forEach(button=>button.addEventListener('click',()=>showFilmography(button.dataset.person)));
   const subtitleBox=$('subtitleSearchBox');
