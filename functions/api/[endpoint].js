@@ -203,7 +203,8 @@ export async function onRequest({ request, params, env }) {
   const bases = [
     "https://movies-api.accel.li/api/v2/",
     "https://yts.mx/api/v2/",
-    "https://yts.lt/api/v2/"
+    "https://yts.lt/api/v2/",
+    "https://yts.am/api/v2/"
   ];
   const attempts = bases.map(async base => {
     const target = new URL(endpoint + ".json", base);
