@@ -185,7 +185,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{ou
 <footer>ReelScout · Discover films, compare releases and find subtitles. Movie data provided by third-party services.</footer><button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
 <section id="moviePage" class="movie-page" hidden>
  <div class="movie-page-inner">
-  <button class="secondary back-button" id="backToCatalog">← Back to movies</button>
   <div id="moviePageContent"><div class="status">Loading movie details…</div></div>
  </div>
 </section>
@@ -364,8 +363,8 @@ async function load(){
   applyLanguageFilter();
  }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
 }
-async function showFilmography(person){
- $('backToCatalog').style.display='none';
+async function showFilmography(person,fromHistory=false){
+ if(!fromHistory) navigateTo('#person/'+encodeURIComponent(person));
  $('moviePageContent').innerHTML='<div class="status">Loading filmography…</div>';
  try{
   const r=await fetch('/api/filmography?name='+encodeURIComponent(person));
@@ -391,14 +390,13 @@ async function showFilmography(person){
    const genres=(y.genres||[]).slice(0,2).join(' · ');
    return '<article class="filmography-card" data-film-index="'+i+'">'+(posterUrl?'<img class="filmography-poster" loading="lazy" src="'+esc(posterUrl)+'" alt="'+esc(m.title)+' poster">':'<div class="filmography-poster"></div>')+'<div class="filmography-copy"><b>'+esc(y.title||m.title)+'</b><span>'+esc(year)+(m.role?' · '+esc(m.role):'')+'</span>'+(rating?'<span class="filmography-rating">★ '+rating+'/10</span>':'')+(genres?'<span>'+esc(genres)+'</span>':'')+'</div></article>';
   }).join('');
-  $('moviePageContent').innerHTML='<button class="secondary back-button" id="backToMovie">← Back to movie</button><div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="muted">'+rows.length+' titles</p><div class="filmography-grid">'+(cards||'<p class="muted">No filmography entries found.</p>')+'</div>';
+  $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="muted">'+rows.length+' titles</p><div class="filmography-grid">'+(cards||'<p class="muted">No filmography entries found.</p>')+'</div>';
   document.querySelectorAll('[data-film-index]').forEach(card=>card.addEventListener('click',()=>{
    const item=rows[Number(card.dataset.filmIndex)];
    if(item&&item.yts)details(item.yts);
    else if(item&&item.url)window.open(item.url,'_blank','noopener');
   }));
-  $('backToMovie').onclick=()=>{$('backToCatalog').style.display='';details(window.currentMovie)};
- }catch(e){$('moviePageContent').innerHTML='<button class="secondary back-button" id="backToMovie">← Back to movie</button><p class="status">'+esc(e.message)+'</p>'; $('backToMovie').onclick=()=>details(window.currentMovie);}
+ }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
 }
 function omdbDetailsById(imdbId){
  return new Promise(resolve=>{
@@ -415,7 +413,8 @@ function omdbDetailsById(imdbId){
  });
 }
 function fact(label,value){return value&&value!=='N/A'?'<div class="movie-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></div>':''}
-async function details(m){
+async function details(m,fromHistory=false){
+ if(!fromHistory && m?.id) navigateTo('#movie/'+encodeURIComponent(m.id));
  window.currentMovie=m;
  $('catalog').hidden=true;$('moviePage').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
  $('moviePageContent').innerHTML='<div class="status">Loading movie details…</div>';
@@ -522,11 +521,49 @@ async function details(m){
   findBestSubtitles(true);
  }catch(e){$('moviePageContent').innerHTML='<div class="status">'+esc(e.message)+'</div>'}
 }
-$('backToCatalog').onclick=()=>{$('moviePage').hidden=true;$('catalog').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
+
+// Browser-native navigation: each movie/person is a real history entry.
+function navigateTo(hash){history.pushState({reelscout:true,hash},'',hash);window.scrollTo({top:0,behavior:'smooth'});}
+async function restoreRoute(){
+ const hash=decodeURIComponent(location.hash||'');
+ if(hash.startsWith('#movie/')){
+  const id=hash.slice(7);
+  $('catalog').hidden=true;$('moviePage').hidden=false;
+  $('moviePageContent').innerHTML='<div class="status">Restoring movie…</div>';
+  try{
+   const data=await jsonp('movie_details',{movie_id:id,with_images:true,with_cast:true});
+   const movie=data.movie||data;
+   if(!movie||!movie.id)throw new Error('This movie could not be restored.');
+   await details(movie,true);
+  }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
+ }else if(hash.startsWith('#person/')){
+  const person=decodeURIComponent(location.hash.slice(8));
+  $('catalog').hidden=true;$('moviePage').hidden=false;
+  await showFilmography(person,true);
+ }else{
+  $('moviePage').hidden=true;$('catalog').hidden=false;
+ }
+}
+window.addEventListener('popstate',()=>restoreRoute());
+window.addEventListener('hashchange',()=>{if(location.hash)restoreRoute()});
 $('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;load()};
 $('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
 $('prev').onclick=()=>{if(page>1){page--;load()}};
 $('next').onclick=()=>{page++;load()};
-load();
+
+try{
+ const saved=JSON.parse(localStorage.getItem('reelscout_catalog_state')||'null');
+ if(saved){
+  for(const key of ['quality','genre','minRating','year','ageRating','language','sort','order'])if(saved[key]!=null&&$(key))$(key).value=saved[key];
+  if(saved.query){$('q').value=saved.query;query=saved.query;$('clearSearch').hidden=false;}
+  if(saved.page)page=saved.page;
+ }
+}catch(e){}
+function saveCatalogState(){try{const state={query,page};for(const key of ['quality','genre','minRating','year','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
+$('searchForm').addEventListener('submit',()=>saveCatalogState());
+$('applyFilters').addEventListener('click',()=>saveCatalogState());
+$('prev').addEventListener('click',()=>saveCatalogState());
+$('next').addEventListener('click',()=>saveCatalogState());
+if(location.hash)restoreRoute();else load();
 </script></body></html>
