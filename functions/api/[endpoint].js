@@ -2,37 +2,43 @@ export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
 
   if (endpoint === "filmography") {
-    const name=(new URL(request.url).searchParams.get("name")||"").trim();
-    if(!name||name.length>100)return Response.json({movies:[]},{status:400});
-    try{
-      const searchUrl=new URL("https://www.wikidata.org/w/api.php");
-      searchUrl.search=new URLSearchParams({action:"wbsearchentities",search:name,language:"en",format:"json",type:"item",limit:"20"});
-      const sr=await fetch(searchUrl,{headers:{"Accept":"application/json","User-Agent":"ReelScout/1.0"},signal:AbortSignal.timeout(12000)});
-      if(!sr.ok)throw new Error("Wikidata person search failed");
-      const candidates=(await sr.json()).search||[];
-      const person=candidates.find(x=>x.label?.toLowerCase()===name.toLowerCase()&&/film director|actor|actress|screenwriter/i.test(x.description||""))
-        ||candidates.find(x=>/film director|actor|actress|screenwriter/i.test(x.description||""));
-      if(!person)return Response.json({person:name,movies:[],message:"No matching film professional found."},{headers:{"Cache-Control":"public,max-age=1800"}});
-      const sparql=`SELECT DISTINCT ?film ?filmLabel ?date ?role WHERE {
-        { ?film wdt:P57 wd:${person.id}. BIND("Director" AS ?role) }
-        UNION
-        { ?film wdt:P161 wd:${person.id}. BIND("Cast" AS ?role) }
-        OPTIONAL { ?film wdt:P577 ?date. }
-        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
-      } ORDER BY DESC(?date) LIMIT 300`;
-      const url="https://query.wikidata.org/sparql?query="+encodeURIComponent(sparql)+"&format=json";
-      const qr=await fetch(url,{headers:{"Accept":"application/sparql-results+json","User-Agent":"ReelScout/1.0"},signal:AbortSignal.timeout(25000)});
-      if(!qr.ok)throw new Error("Wikidata filmography query failed");
-      const data=await qr.json();
-      const seen=new Map();
-      for(const row of data.results?.bindings||[]){
-        const id=row.film?.value||"";
-        if(!id)continue;
-        const item={id,title:row.filmLabel?.value||"Untitled",year:row.date?.value?.slice(0,4)||"",role:row.role?.value||"Film"};
-        if(seen.has(id)&&seen.get(id).role!==item.role)seen.get(id).role="Director & Cast";else seen.set(id,item);
+    const name = (new URL(request.url).searchParams.get("name") || "").trim();
+    const key = env?.TMDB_API_KEY;
+    if (!name || name.length > 100) return Response.json({ movies: [], error: "Enter a valid name." }, { status: 400 });
+    if (!key) return Response.json({ movies: [], error: "TMDB API key is not configured on the server." }, { status: 503 });
+    try {
+      const headers = { "Accept": "application/json" };
+      const searchUrl = new URL("https://api.themoviedb.org/3/search/person");
+      searchUrl.search = new URLSearchParams({ api_key: key, query: name, include_adult: "false", page: "1" });
+      const searchResponse = await fetch(searchUrl, { headers, signal: AbortSignal.timeout(12000) });
+      if (!searchResponse.ok) throw new Error("TMDB person search failed: " + searchResponse.status);
+      const people = (await searchResponse.json()).results || [];
+      if (!people.length) return Response.json({ person: name, movies: [], message: "No matching person was found in TMDB." }, { headers: { "Cache-Control": "public, max-age=1800" } });
+      const normalized = value => String(value || "").normalize("NFKD").replace(/[^a-z0-9]/gi, "").toLowerCase();
+      const person = people.find(p => normalized(p.name) === normalized(name)) || people[0];
+      const creditsUrl = new URL("https://api.themoviedb.org/3/person/" + encodeURIComponent(person.id) + "/movie_credits");
+      creditsUrl.search = new URLSearchParams({ api_key: key });
+      const creditsResponse = await fetch(creditsUrl, { headers, signal: AbortSignal.timeout(15000) });
+      if (!creditsResponse.ok) throw new Error("TMDB credits lookup failed: " + creditsResponse.status);
+      const credits = await creditsResponse.json();
+      const merged = new Map();
+      for (const item of credits.cast || []) {
+        if (!item.id || !item.title) continue;
+        merged.set(item.id, { id: item.id, title: item.title, year: (item.release_date || "").slice(0, 4), role: "Cast", poster_path: item.poster_path || null, overview: item.overview || "", popularity: item.popularity || 0 });
       }
-      return Response.json({person:person.label,personId:person.id,movies:[...seen.values()].sort((x,y)=>(y.year||"").localeCompare(x.year||""))},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
-    }catch(error){return Response.json({movies:[],error:"Filmography provider is temporarily unavailable. Please try again."},{status:502});}
+      for (const item of credits.crew || []) {
+        if (!item.id || !item.title) continue;
+        const existing = merged.get(item.id);
+        const job = item.job || "Crew";
+        const isDirector = job.toLowerCase() === "director";
+        if (existing) existing.role = isDirector ? "Director & Cast" : existing.role;
+        else merged.set(item.id, { id: item.id, title: item.title, year: (item.release_date || "").slice(0, 4), role: isDirector ? "Director" : job, poster_path: item.poster_path || null, overview: item.overview || "", popularity: item.popularity || 0 });
+      }
+      const movies = [...merged.values()].sort((x, y) => (y.year || "").localeCompare(x.year || "") || y.popularity - x.popularity);
+      return Response.json({ person: person.name, personId: person.id, profile_path: person.profile_path || null, movies }, { headers: { "Cache-Control": "public, max-age=1800, s-maxage=3600" } });
+    } catch (error) {
+      return Response.json({ movies: [], error: "TMDB filmography lookup failed. Please try again." }, { status: 502 });
+    }
   }
 
   if (endpoint === "subtitles" && request.method === "GET") {
