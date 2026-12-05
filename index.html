@@ -47,7 +47,15 @@ const API_BASES=[
 const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0;
 const $=x=>document.getElementById(x);
-function jsonp(endpoint,params={}){
+async function jsonp(endpoint,params={}){ 
+ const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
+ const response=await fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'}});
+ if(!response.ok) throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
+ const payload=await response.json();
+ if(!payload||payload.status!=='ok') throw new Error(payload?.status_message||'Movie service returned an invalid response.');
+ return payload.data||{};
+ /* legacy JSONP fallback below */
+
  return new Promise((resolve,reject)=>{
   let index=0, lastError='No API endpoint responded.';
   function attempt(){
@@ -84,14 +92,7 @@ function omdbById(imdbId){
  });
 }
 async function enrichLanguages(list){
- let cursor=0;
- async function worker(){
-  while(cursor<list.length){
-   const item=list[cursor++];
-   item.omdbLanguage=await omdbById(item.imdb_code);
-  }
- }
- await Promise.all(Array.from({length:4},()=>worker()));
+ list.forEach(item=>{ item.omdbLanguage=item.language||''; });
 }
 function languageNames(list){
  return [...new Set(list.flatMap(m=>(m.omdbLanguage||'').split(',').map(x=>x.trim()).filter(Boolean)))].sort((a,b)=>a.localeCompare(b));
