@@ -38,7 +38,7 @@ export async function onRequest({ request, params, env }) {
     try {
       const headers = { "Accept": "application/json" };
       let person;
-      if (personId && /^\\d+$/.test(personId)) {
+      if (personId && /^\d+$/.test(personId)) {
         const detailUrl = new URL("https://api.themoviedb.org/3/person/" + personId);
         detailUrl.search = new URLSearchParams({ api_key: key });
         const pr = await fetch(detailUrl, { headers, signal: AbortSignal.timeout(12000) });
@@ -91,7 +91,7 @@ export async function onRequest({ request, params, env }) {
     try {
       const headers = { "Accept": "application/json" };
       let movieId = null;
-      if (/^tt\\d+$/.test(imdbId)) {
+      if (/^tt\d+$/.test(imdbId)) {
         const findUrl = new URL("https://api.themoviedb.org/3/find/" + encodeURIComponent(imdbId));
         findUrl.search = new URLSearchParams({ api_key:key, external_source:"imdb_id" });
         const found = await fetch(findUrl, { headers, signal:AbortSignal.timeout(7000) });
@@ -102,7 +102,7 @@ export async function onRequest({ request, params, env }) {
       }
       if (!movieId && title) {
         const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
-        searchUrl.search = new URLSearchParams({ api_key:key, query:title, year:/^\\d{4}$/.test(year)?year:"", include_adult:"false" });
+        searchUrl.search = new URLSearchParams({ api_key:key, query:title, year:/^\d{4}$/.test(year)?year:"", include_adult:"false" });
         const searched = await fetch(searchUrl, { headers, signal:AbortSignal.timeout(7000) });
         if (searched.ok) {
           const results = (await searched.json()).results || [];
