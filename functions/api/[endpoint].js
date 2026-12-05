@@ -219,7 +219,7 @@ export async function onRequest({ request, params, env }) {
   });
   try {
     const data = await Promise.any(attempts);
-    return Response.json(data, { headers: { "Cache-Control": "public, max-age=60, s-maxage=120" } });
+    return Response.json(data, { headers: { "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=3600" } });
   } catch (error) {
     return Response.json({ status:"error", status_message:"Movie providers are temporarily unavailable." }, { status:502 });
   }
