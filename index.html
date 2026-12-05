@@ -12,7 +12,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% -18%,#292334 0%,transpar
 button,input,select{font:inherit}
 header{position:sticky;top:0;background:#0c0d12eF;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid #ffffff0d;z-index:3}
 nav{max-width:1240px;margin:auto;padding:15px 22px;display:flex;align-items:center;gap:22px}
-.logo{font-size:21px;font-weight:900;letter-spacing:-.055em;white-space:nowrap}.logo b{color:var(--gold)}
+.logo{font-size:21px;font-weight:900;letter-spacing:-.055em;white-space:nowrap;text-decoration:none;color:var(--text)}.logo b{color:var(--gold)}
 form{display:flex;flex:1;gap:9px;max-width:680px;margin-left:auto}
 input,select{min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
 input{flex:1}input::placeholder{color:#777e8e}
@@ -162,9 +162,9 @@ footer{max-width:1240px;margin:35px auto 0;padding:22px;color:var(--muted);font-
 #toTop.show{display:block}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
 @media(max-width:700px){nav{gap:10px}.search-wrap{flex:1}.suggestions{position:fixed;top:74px;left:10px;right:10px;max-height:60vh}footer{padding:18px 14px}}
-</style><style>.subtitle-row.subtitle-best{border-color:#e8bd5870;background:#e8bd580c}.subtitle-row em{display:inline-block;color:var(--gold-2);font-size:9px;font-style:normal;font-weight:850;letter-spacing:.1em;margin-bottom:4px}.subtitle-controls select{min-height:42px}</style><style>.compact-subtitles{display:flex;align-items:center;gap:8px;margin-top:10px}.subtitle-mini{font-size:11px;padding:7px 10px;border-radius:9px;background:#ffffff0b;border:1px solid #ffffff22;color:var(--text);white-space:nowrap}.compact-subtitles span{font-size:10px;color:var(--muted);line-height:1.3}.movie-person button{cursor:pointer}.filmography-error{color:#e7b7a6}</style></head>
+</style><style>.subtitle-row.subtitle-best{border-color:#e8bd5870;background:#e8bd580c}.subtitle-row em{display:inline-block;color:var(--gold-2);font-size:9px;font-style:normal;font-weight:850;letter-spacing:.1em;margin-bottom:4px}.subtitle-controls select{min-height:42px}</style><style>.compact-subtitles{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}.subtitle-search-box{display:none;flex-basis:100%;margin-top:9px;padding:12px;border:1px solid #ffffff18;background:#11131a;border-radius:12px}.subtitle-search-box.open{display:block}.subtitle-search-fields{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:7px}.subtitle-search-fields input,.subtitle-search-fields select{width:100%;min-width:0;padding:9px;font-size:12px}.subtitle-search-results{display:grid;gap:8px;margin-top:10px}.subtitle-result{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #ffffff14;border-radius:10px;background:#ffffff06}.subtitle-result strong{display:block;font-size:12px}.subtitle-result small{display:block;color:var(--muted);font-size:10px}.subtitle-result button{padding:7px 9px;font-size:11px;white-space:nowrap}.subtitle-search-note{font-size:11px;color:var(--muted);padding:7px 0}@media(max-width:480px){.subtitle-search-fields{grid-template-columns:1fr 1fr}.subtitle-search-fields button{grid-column:span 2}.subtitle-result{align-items:flex-start;flex-direction:column}.subtitle-result button{width:100%}}.subtitle-mini{font-size:11px;padding:7px 10px;border-radius:9px;background:#ffffff0b;border:1px solid #ffffff22;color:var(--text);white-space:nowrap}.compact-subtitles span{font-size:10px;color:var(--muted);line-height:1.3}.movie-person button{cursor:pointer}.filmography-error{color:#e7b7a6}</style></head>
 <body>
-<header><nav><div class="logo">REEL<b>SCOUT</b></div><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit">Search</button></form></nav></header>
+<header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit">Search</button></form></nav></header>
 <main id="catalog">
  <div class="top"><div><h1 id="heading">Latest movies</h1><div class="muted" id="count"></div></div>
  <div class="filters">
@@ -439,7 +439,7 @@ async function details(m,fromHistory=false){
   ].join('');
   $('moviePageContent').innerHTML=`
    <div class="movie-hero">
-    <div class="movie-poster-column"><img class="movie-hero-poster" src="${esc(x.large_cover_image||poster(x))}" alt="${esc(title)} poster"><div class="download-box"><div class="quality-options">${torrents.length?torrents.map((t,i)=>{const size=t.size||(t.size_bytes?((t.size_bytes/1073741824).toFixed(2)+" GB"):"Size unavailable");const quality=String(t.quality||"Video").toUpperCase()+(t.type?" · "+String(t.type).toUpperCase():"");return '<button type="button" class="quality-choice" data-quality-index="'+i+'"><span>'+esc(quality)+'</span><small>'+esc(size)+'</small></button><div class="download-actions" data-download-index="'+i+'">'+(t.url?'<a class="torrent-download" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Download .torrent ↓</a>':"")+(t.hash?'<a class="torrent-magnet" href="magnet:?xt=urn:btih:'+encodeURIComponent(String(t.hash))+'&dn='+encodeURIComponent(title)+'">Open magnet link</a>':"")+(!t.url&&!t.hash?'<span class="download-unavailable">No download link supplied for this quality.</span>':"")+"</div>";}).join(""):'<div class="download-unavailable">No download options supplied by the provider.</div>'}</div><div class="compact-subtitles"><button type="button" id="searchSubtitles" class="subtitle-mini">Subtitles ↓</button><span id="subtitleStatus" aria-live="polite"></span></div><div class="download-summary"><div class="summary-score">★ ${esc(omdb.imdbRating&&omdb.imdbRating!=='N/A'?omdb.imdbRating:x.rating||'—')} / 10</div><div class="summary-facts">${[omdb.Rated&&omdb.Rated!=='N/A'?'Age rating: '+omdb.Rated:'',omdb.Runtime&&omdb.Runtime!=='N/A'?'Runtime: '+omdb.Runtime:(x.runtime?'Runtime: '+x.runtime+' min':''),omdb.Language&&omdb.Language!=='N/A'?'Language: '+omdb.Language:(x.language?'Language: '+x.language:'')].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div><p class="summary-plot">${esc(overview)}</p></div></div></div>
+    <div class="movie-poster-column"><img class="movie-hero-poster" src="${esc(x.large_cover_image||poster(x))}" alt="${esc(title)} poster"><div class="download-box"><div class="quality-options">${torrents.length?torrents.map((t,i)=>{const size=t.size||(t.size_bytes?((t.size_bytes/1073741824).toFixed(2)+" GB"):"Size unavailable");const quality=String(t.quality||"Video").toUpperCase()+(t.type?" · "+String(t.type).toUpperCase():"");return '<button type="button" class="quality-choice" data-quality-index="'+i+'"><span>'+esc(quality)+'</span><small>'+esc(size)+'</small></button><div class="download-actions" data-download-index="'+i+'">'+(t.url?'<a class="torrent-download" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Download .torrent ↓</a>':"")+(t.hash?'<a class="torrent-magnet" href="magnet:?xt=urn:btih:'+encodeURIComponent(String(t.hash))+'&dn='+encodeURIComponent(title)+'">Open magnet link</a>':"")+(!t.url&&!t.hash?'<span class="download-unavailable">No download link supplied for this quality.</span>':"")+"</div>";}).join(""):'<div class="download-unavailable">No download options supplied by the provider.</div>'}</div><div class="compact-subtitles"><button type="button" id="searchSubtitles" class="subtitle-mini" aria-expanded="false">Find subtitles ↓</button><span id="subtitleStatus" aria-live="polite"></span><div class="subtitle-search-box" id="subtitleSearchBox"><div class="subtitle-search-fields"><input id="subtitleQuery" aria-label="Subtitle release search" placeholder="Search release or movie name"><select id="subtitleLanguage" aria-label="Subtitle language"><option value="en">English</option><option value="hi">Hindi</option><option value="es">Spanish</option><option value="fr">French</option><option value="de">German</option><option value="pt">Portuguese</option><option value="ar">Arabic</option><option value="ko">Korean</option><option value="ja">Japanese</option></select><button type="button" id="runSubtitleSearch">Search</button></div><div class="subtitle-search-note" id="subtitleSearchNote">Search by movie name or release. Choose the subtitle that matches your video file.</div><div class="subtitle-search-results" id="subtitleSearchResults"></div></div></div><div class="download-summary"><div class="summary-score">★ ${esc(omdb.imdbRating&&omdb.imdbRating!=='N/A'?omdb.imdbRating:x.rating||'—')} / 10</div><div class="summary-facts">${[omdb.Rated&&omdb.Rated!=='N/A'?'Age rating: '+omdb.Rated:'',omdb.Runtime&&omdb.Runtime!=='N/A'?'Runtime: '+omdb.Runtime:(x.runtime?'Runtime: '+x.runtime+' min':''),omdb.Language&&omdb.Language!=='N/A'?'Language: '+omdb.Language:(x.language?'Language: '+x.language:'')].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div><p class="summary-plot">${esc(overview)}</p></div></div></div>
     <div>
      <div class="movie-kicker">Movie details</div>
      <h1 class="movie-title">${esc(title)}</h1>
@@ -457,32 +457,54 @@ async function details(m,fromHistory=false){
   `;
   document.querySelectorAll('[data-quality-index]').forEach(button=>{button.addEventListener('click',()=>{const index=button.dataset.qualityIndex;document.querySelectorAll('.quality-choice').forEach(b=>b.classList.toggle('selected',b===button));document.querySelectorAll('.download-actions').forEach(panel=>panel.classList.toggle('show',panel.dataset.downloadIndex===index));});});
   document.querySelectorAll('[data-person]').forEach(button=>button.addEventListener('click',()=>showFilmography(button.dataset.person)));
-  async function findBestSubtitles(){
-   const status=$('subtitleStatus'),button=$('searchSubtitles');
-   status.textContent='Finding…';button.disabled=true;
-   const subtitleWindow=window.open('about:blank','_blank');
+  const subtitleBox=$('subtitleSearchBox');
+  const subtitleQuery=$('subtitleQuery');
+  const subtitleNote=$('subtitleSearchNote');
+  const subtitleResults=$('subtitleSearchResults');
+  $('searchSubtitles').onclick=()=>{
+   const opening=!subtitleBox.classList.contains('open');
+   subtitleBox.classList.toggle('open',opening);
+   $('searchSubtitles').setAttribute('aria-expanded',String(opening));
+   if(opening){subtitleQuery.value=title+' '+String(x.year||m.year||'');subtitleQuery.focus();}
+  };
+  async function searchSubtitles(){
+   const term=subtitleQuery.value.trim()||title;
+   const language=$('subtitleLanguage').value;
+   const button=$('runSubtitleSearch');
+   button.disabled=true;subtitleResults.innerHTML='';
+   subtitleNote.textContent='Searching subtitles…';
    try{
-    const imdb=String(x.imdb_code||m.imdb_code||'');
-    const preferred=torrents.slice().sort((a,b)=>(Number(b.seeds)||0)-(Number(a.seeds)||0))[0];
-    const params=new URLSearchParams({languages:'en',type:'movie'});
-    if(imdb)params.set('imdb_id',imdb.replace(/^tt/i,'').replace(/^0+/,''));else params.set('query',String(title||'').toLowerCase());
+    const params=new URLSearchParams({languages:language,type:'movie',query:term});
     if(x.year||m.year)params.set('year',String(x.year||m.year));
-    let response=await fetch('/api/subtitles?'+params.toString()),data=await response.json();
+    const response=await fetch('/api/subtitles?'+params.toString());
+    const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Subtitle search failed.');
-    let results=data.data||[];
-    const score=item=>{const a=item.attributes||{},r=String(a.release||'').toLowerCase();let n=0;if(/yify|yts/.test(r))n+=40;if(preferred?.quality&&r.includes(String(preferred.quality).toLowerCase()))n+=20;if(a.moviehash_match)n+=100;if(a.from_trusted||a.uploader?.trusted)n+=10;n+=Math.min(10,Math.log10((Number(a.download_count)||0)+1)*3);return n};
-    results.sort((a,b)=>score(b)-score(a));
-    if(!results.length){const fallback=new URLSearchParams({languages:'en',query:String(title||'').toLowerCase(),type:'movie'});if(x.year||m.year)fallback.set('year',String(x.year||m.year));response=await fetch('/api/subtitles?'+fallback);data=await response.json();if(response.ok)results=data.data||[];}
-    const file=(results[0]?.attributes?.files||[])[0];
-    if(!file?.file_id)throw new Error('No English subtitle found.');
-    status.textContent='Preparing best match…';
-    const download=await fetch('/api/subtitle-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:file.file_id})});
-    const result=await download.json();if(!download.ok||!result.link)throw new Error(result.error||'Subtitle download unavailable.');
-    if(subtitleWindow)subtitleWindow.location.href=result.link;else status.textContent='Your browser blocked the download window. Allow pop-ups and try again.';
-    status.textContent='Subtitle ready';
-   }catch(err){if(subtitleWindow)subtitleWindow.close();status.textContent=err.message;}finally{button.disabled=false;}
+    const results=data.data||[];
+    if(!results.length){subtitleNote.textContent='No subtitles found. Try a different release name or language.';return;}
+    subtitleNote.textContent=results.length+' subtitle matches. Check the release name and uploader before downloading.';
+    subtitleResults.innerHTML=results.slice(0,15).map((item,i)=>{
+     const a=item.attributes||{},files=a.files||[],file=files[0]||{};
+     const release=a.release||a.feature_details?.movie_name||'Subtitle release';
+     const uploader=a.uploader?.name||'Unknown uploader';
+     const downloads=Number(a.download_count||0).toLocaleString();
+     return '<div class="subtitle-result"><div><strong>'+esc(release)+'</strong><small>'+esc(a.language||language.toUpperCase())+' · '+esc(uploader)+' · '+downloads+' downloads'+(a.moviehash_match?' · Hash match':'')+'</small></div><button type="button" data-subtitle-file="'+esc(file.file_id||'')+'" '+(!file.file_id?'disabled':'')+'>Download subtitle</button></div>';
+    }).join('');
+    subtitleResults.querySelectorAll('[data-subtitle-file]').forEach(b=>b.addEventListener('click',async()=>{
+     const fileId=b.dataset.subtitleFile;if(!fileId)return;
+     b.disabled=true;b.textContent='Preparing…';
+     try{
+      const response=await fetch('/api/subtitle-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:fileId})});
+      const result=await response.json();
+      if(!response.ok||!result.link)throw new Error(result.error||'Subtitle download unavailable.');
+      window.open(result.link,'_blank','noopener');
+      b.textContent='Download opened';
+     }catch(error){b.disabled=false;b.textContent='Retry download';subtitleNote.textContent=error.message;}
+    }));
+   }catch(error){subtitleNote.textContent=error.message;}
+   finally{button.disabled=false;}
   }
-  $('searchSubtitles').onclick=findBestSubtitles;
+  $('runSubtitleSearch').onclick=searchSubtitles;
+  subtitleQuery.addEventListener('keydown',e=>{if(e.key==='Enter')searchSubtitles()});
  }catch(e){$('moviePageContent').innerHTML='<div class="status">'+esc(e.message)+'</div>'}
 }
 
