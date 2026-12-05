@@ -127,6 +127,16 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
  .subtitle-row{align-items:flex-start}
 }
 .catalog-heading{display:none!important}
+
+.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px 0 12px}
+.pager button{min-width:0;padding:8px 11px}
+.page-numbers{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+.page-numbers button{min-width:34px;padding:7px 9px}
+.page-numbers button.current{border-color:var(--gold-2);color:var(--gold-2);background:#d8b45a12}
+.page-ellipsis{color:var(--muted);padding:0 3px}
+.page-jump{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
+.page-jump input{width:62px;min-width:0;padding:8px 6px;background:#11141b;color:var(--text);border:1px solid var(--line);border-radius:8px}
+@media(max-width:560px){.pager{gap:6px}.pager button{font-size:12px;padding:7px 8px}.page-numbers{gap:4px}.page-numbers button{min-width:30px;padding:6px 7px}.page-jump{width:100%;justify-content:center;margin-top:5px}}
 </style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
@@ -376,7 +386,15 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
  <div class="active-filters" id="activeFilters" aria-live="polite"></div>
  <div class="catalog-grid-head"><h2 id="gridHeading">Browse movies</h2><span class="muted">Select a film to explore</span></div>
  <div class="status" id="status">Loading movies…</div><section class="grid" id="grid"></section>
- <div class="pager"><button class="secondary" id="prev">← Back</button><span class="muted" id="page">1</span><button class="secondary" id="next">Next →</button></div>
+ <div class="pager" id="pagerControls">
+  <button class="secondary" id="firstPage" type="button">First</button>
+  <button class="secondary" id="prev" type="button">← Back</button>
+  <div class="page-numbers" id="pageNumbers" aria-label="Page numbers"></div>
+  <button class="secondary" id="next" type="button">Next →</button>
+  <button class="secondary" id="lastPage" type="button">Last</button>
+  <label class="page-jump">Go to <input id="pageJump" type="number" min="1" inputmode="numeric" aria-label="Page number"><button class="secondary" id="goPage" type="button">Go</button></label>
+  <span class="muted" id="page" aria-live="polite">Page 1</span>
+ </div>
 </main>
 <footer>ReelScout · Discover films, compare releases and find subtitles. Movie data provided by third-party services.</footer><button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
 <section id="moviePage" class="movie-page" hidden>
@@ -613,9 +631,7 @@ async function load(){
   const languages=[...languagesFound].sort((a,b)=>a.localeCompare(b));
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
   if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
-  $('page').textContent='Page '+page;
-  $('prev').disabled=page<=1;
-  $('next').disabled=clientFilter?!hasMore:page*20>=total;
+  renderPagination();
   peopleResults=[];
   peopleResults=[];
   if(query){
@@ -846,8 +862,37 @@ $('filtersToggle').addEventListener('click',()=>{
 });
 $('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
-$('prev').onclick=()=>{if(page>1){page--;load()}};
-$('next').onclick=()=>{page++;load()};
+function renderPagination(){
+ const pages=Math.max(1,Math.ceil(total/20));
+ const current=Math.min(Math.max(1,page),pages);
+ $('firstPage').disabled=current<=1;$('prev').disabled=current<=1;
+ $('next').disabled=current>=pages;$('lastPage').disabled=current>=pages;
+ $('page').textContent='Page '+current+' of '+pages;
+ $('pageJump').max=String(pages);$('pageJump').placeholder=String(current);
+ const nums=new Set([1]);
+ for(let n=current;n<=Math.min(pages,current+4);n++)nums.add(n);
+ for(let n=Math.max(1,pages-2);n<=pages;n++)nums.add(n);
+ const sorted=[...nums].sort((a,b)=>a-b);let previous=0,html='';
+ for(const n of sorted){
+  if(previous&&n-previous>1)html+='<span class="page-ellipsis">…</span>';
+  html+='<button type="button" class="secondary'+(n===current?' current':'')+'" data-page="'+n+'" '+(n===current?'aria-current="page"':'')+'>'+n+'</button>';
+  previous=n;
+ }
+ $('pageNumbers').innerHTML=html;
+ $('pageNumbers').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>goToPage(Number(b.dataset.page)));
+}
+function goToPage(target){
+ const pages=Math.max(1,Math.ceil(total/20));
+ const nextPage=Math.max(1,Math.min(pages,Math.floor(Number(target))));
+ if(!Number.isFinite(nextPage)||nextPage===page)return;
+ page=nextPage;load();
+}
+$('firstPage').onclick=()=>goToPage(1);
+$('lastPage').onclick=()=>goToPage(Math.ceil(total/20));
+$('prev').onclick=()=>goToPage(page-1);
+$('next').onclick=()=>goToPage(page+1);
+$('goPage').onclick=()=>{const value=Number($('pageJump').value);if($('pageJump').value.trim())goToPage(value);};
+$('pageJump').addEventListener('keydown',e=>{if(e.key==='Enter')$('goPage').click()});
 
 try{
  const saved=JSON.parse(localStorage.getItem('reelscout_catalog_state')||'null');
@@ -862,7 +907,7 @@ $('searchForm').addEventListener('submit',()=>saveCatalogState());
 $('applyFilters').addEventListener('click',()=>saveCatalogState());
 $('prev').addEventListener('click',()=>saveCatalogState());
 $('next').addEventListener('click',()=>saveCatalogState());
-$('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('prev').hidden=true;$('next').hidden=true;}else{$('prev').hidden=false;$('next').hidden=false;load();}};
+$('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('pagerControls').hidden=true;}else{$('pagerControls').hidden=false;load();}};
 $('surpriseMe').onclick=()=>{const pool=movies.length?movies:getWatchlist();if(pool.length)details(pool[Math.floor(Math.random()*pool.length)]);};
 document.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-browse]').forEach(x=>x.classList.toggle('active',x===b));renderShelf(b.dataset.browse);});
 updateWatchlistCount();
