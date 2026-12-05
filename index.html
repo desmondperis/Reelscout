@@ -460,6 +460,7 @@ async function details(m,fromHistory=false){
   async function findBestSubtitles(){
    const status=$('subtitleStatus'),button=$('searchSubtitles');
    status.textContent='Finding…';button.disabled=true;
+   const subtitleWindow=window.open('about:blank','_blank');
    try{
     const imdb=String(x.imdb_code||m.imdb_code||'');
     const preferred=torrents.slice().sort((a,b)=>(Number(b.seeds)||0)-(Number(a.seeds)||0))[0];
@@ -471,14 +472,15 @@ async function details(m,fromHistory=false){
     let results=data.data||[];
     const score=item=>{const a=item.attributes||{},r=String(a.release||'').toLowerCase();let n=0;if(/yify|yts/.test(r))n+=40;if(preferred?.quality&&r.includes(String(preferred.quality).toLowerCase()))n+=20;if(a.moviehash_match)n+=100;if(a.from_trusted||a.uploader?.trusted)n+=10;n+=Math.min(10,Math.log10((Number(a.download_count)||0)+1)*3);return n};
     results.sort((a,b)=>score(b)-score(a));
-    if(!results.length){const fallback=new URLSearchParams({languages:'en',query:[title,x.year||m.year].filter(Boolean).join(' '),type:'movie'});if(imdb)fallback.set('imdb_id',imdb);response=await fetch('/api/subtitles?'+fallback);data=await response.json();if(response.ok)results=data.data||[];}
+    if(!results.length){const fallback=new URLSearchParams({languages:'en',query:String(title||'').toLowerCase(),type:'movie'});if(x.year||m.year)fallback.set('year',String(x.year||m.year));response=await fetch('/api/subtitles?'+fallback);data=await response.json();if(response.ok)results=data.data||[];}
     const file=(results[0]?.attributes?.files||[])[0];
     if(!file?.file_id)throw new Error('No English subtitle found.');
     status.textContent='Preparing best match…';
     const download=await fetch('/api/subtitle-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:file.file_id})});
     const result=await download.json();if(!download.ok||!result.link)throw new Error(result.error||'Subtitle download unavailable.');
-    window.open(result.link,'_blank','noopener');status.textContent='Subtitle ready';
-   }catch(err){status.textContent=err.message;}finally{button.disabled=false;}
+    if(subtitleWindow)subtitleWindow.location.href=result.link;else status.textContent='Your browser blocked the download window. Allow pop-ups and try again.';
+    status.textContent='Subtitle ready';
+   }catch(err){if(subtitleWindow)subtitleWindow.close();status.textContent=err.message;}finally{button.disabled=false;}
   }
   $('searchSubtitles').onclick=findBestSubtitles;
  }catch(e){$('moviePageContent').innerHTML='<div class="status">'+esc(e.message)+'</div>'}
