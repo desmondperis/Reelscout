@@ -162,7 +162,7 @@ footer{max-width:1240px;margin:35px auto 0;padding:22px;color:var(--muted);font-
 #toTop.show{display:block}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
 @media(max-width:700px){nav{gap:10px}.search-wrap{flex:1}.suggestions{position:fixed;top:74px;left:10px;right:10px;max-height:60vh}footer{padding:18px 14px}}
-</style></head>
+</style><style>.subtitle-row.subtitle-best{border-color:#e8bd5870;background:#e8bd580c}.subtitle-row em{display:inline-block;color:var(--gold-2);font-size:9px;font-style:normal;font-weight:850;letter-spacing:.1em;margin-bottom:4px}.subtitle-controls select{min-height:42px}</style></head>
 <body>
 <header><nav><div class="logo">REEL<b>SCOUT</b></div><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit">Search</button></form></nav></header>
 <main id="catalog">
@@ -464,23 +464,47 @@ async function details(m){
   `;
   document.querySelectorAll('[data-quality-index]').forEach(button=>{button.addEventListener('click',()=>{const index=button.dataset.qualityIndex;document.querySelectorAll('.quality-choice').forEach(b=>b.classList.toggle('selected',b===button));document.querySelectorAll('.download-actions').forEach(panel=>panel.classList.toggle('show',panel.dataset.downloadIndex===index));});});
   document.querySelectorAll('[data-person]').forEach(button=>button.addEventListener('click',()=>showFilmography(button.dataset.person)));
-  $('searchSubtitles').onclick=async()=>{
+  async function findBestSubtitles(auto=false){
    const out=$('subtitleResults'),lang=$('subtitleLanguage').value;
-   out.innerHTML='<p class="muted">Searching…</p>';
+   out.innerHTML='<p class="muted">Finding the best matching subtitles…</p>';
    try{
     const imdb=String(x.imdb_code||m.imdb_code||'');
-    const params=new URLSearchParams({languages:lang,query:title});
+    const preferred=torrents.slice().sort((a,b)=>(Number(b.seeds)||0)-(Number(a.seeds)||0))[0];
+    const releaseQuery=[title,x.year||m.year,preferred?.quality,preferred?.type,'YIFY YTS'].filter(Boolean).join(' ');
+    const params=new URLSearchParams({languages:lang,query:releaseQuery,type:'movie',order_by:'download_count',order_direction:'desc'});
     if(imdb)params.set('imdb_id',imdb);
     const response=await fetch('/api/subtitles?'+params.toString());
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'Subtitle search failed.');
-    const results=data.data||[];
-    if(!results.length){out.innerHTML='<p class="muted">No subtitles found for this language.</p>';return;}
-    out.innerHTML=results.slice(0,12).map((item,i)=>{
+    let results=data.data||[];
+    const score=item=>{
+     const a=item.attributes||{},release=String(a.release||'').toLowerCase();
+     const titleWords=String(title).toLowerCase().split(/\W+/).filter(w=>w.length>2);
+     let points=0;
+     if(release.includes('yify')||release.includes('yts'))points+=35;
+     if(preferred?.quality&&release.includes(String(preferred.quality).toLowerCase()))points+=20;
+     if(titleWords.filter(w=>release.includes(w)).length>=Math.min(2,titleWords.length))points+=25;
+     if(a.moviehash_match)points+=100;
+     if(a.from_trusted||a.uploader?.trusted)points+=10;
+     if(a.ai_translated)points-=20;
+     if(a.machine_translated)points-=10;
+     points+=Math.min(10,Math.log10((Number(a.download_count)||0)+1)*3);
+     return points;
+    };
+    results.sort((a,b)=>score(b)-score(a));
+    if(!results.length){
+     const fallback=new URLSearchParams({languages:lang,query:[title,x.year||m.year].filter(Boolean).join(' '),type:'movie'});
+     if(imdb)fallback.set('imdb_id',imdb);
+     const second=await fetch('/api/subtitles?'+fallback.toString());
+     const fallbackData=await second.json();
+     if(second.ok)results=fallbackData.data||[];
+    }
+    if(!results.length){out.innerHTML='<p class="muted">No subtitles found. Try another language.</p>';return}
+    out.innerHTML=results.slice(0,10).map((item,i)=>{
      const a=item.attributes||{},file=(a.files||[])[0]||{};
      const label=a.release||a.feature_details?.title||title;
-     const details=[a.language,a.download_count!=null?(a.download_count+' downloads'):'',a.uploader?.name||''].filter(Boolean).join(' · ');
-     return '<div class="subtitle-row"><div><strong>'+esc(label)+'</strong><small>'+esc(details)+'</small></div><button type="button" data-subtitle-file="'+esc(file.file_id||'')+'">Download .srt</button></div>';
+     const details=[a.language,a.download_count!=null?(Number(a.download_count).toLocaleString()+' downloads'):'',a.uploader?.name||''].filter(Boolean).join(' · ');
+     return '<div class="subtitle-row '+(i===0?'subtitle-best':'')+'"><div>'+(i===0?'<em>BEST MATCH</em>':'')+'<strong>'+esc(label)+'</strong><small>'+esc(details)+'</small></div><button type="button" data-subtitle-file="'+esc(file.file_id||'')+'">Download .srt</button></div>';
     }).join('');
     out.querySelectorAll('[data-subtitle-file]').forEach(button=>button.onclick=async()=>{
      const fileId=button.dataset.subtitleFile;if(!fileId)return;
@@ -489,12 +513,13 @@ async function details(m){
       const r=await fetch('/api/subtitle-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:fileId})});
       const d=await r.json();if(!r.ok)throw new Error(d.error||'Subtitle download failed.');
       if(!d.link)throw new Error('No download link was returned.');
-      window.open(d.link,'_blank','noopener');
-      button.textContent='Download opened';
+      window.open(d.link,'_blank','noopener');button.textContent='Ready';
      }catch(err){button.disabled=false;button.textContent='Retry';out.insertAdjacentHTML('beforeend','<p class="muted">'+esc(err.message)+'</p>');}
     });
    }catch(err){out.innerHTML='<p class="muted">'+esc(err.message)+'</p>';}
-  };
+  }
+  $('searchSubtitles').onclick=()=>findBestSubtitles(false);
+  findBestSubtitles(true);
  }catch(e){$('moviePageContent').innerHTML='<div class="status">'+esc(e.message)+'</div>'}
 }
 $('backToCatalog').onclick=()=>{$('moviePage').hidden=true;$('catalog').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
