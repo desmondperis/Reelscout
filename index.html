@@ -626,6 +626,7 @@ async function load(){
   updateDiscovery();
   if(clientFilter&&movies.length<20&&hasMore)$('status').textContent='Showing available matches. More results may require a broader filter.';
  }catch(e){
+  catalogueLoaded=false;
   $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
   $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'</div>';
   // Restore usable pagination after a temporary catalogue/API failure.
@@ -827,7 +828,7 @@ async function restoreRoute(){
   }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
  }else if(hash.startsWith('#person/')){
   const person=decodeURIComponent(location.hash.slice(8));
-  $('catalog').hidden=true;$('moviePage').hidden=false;
+  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
   await showFilmography(person,true);
  }else{
   if(hash==='#browse'||hash==='#search'){showBrowse();}else{showHome();}
