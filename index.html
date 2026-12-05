@@ -488,13 +488,11 @@ async function details(m,fromHistory=false){
      if(data.trailer){
       container.innerHTML='<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(data.trailer)+'" title="'+esc(title)+' official trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>';
      }else{
-      const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(title+' '+(x.year||m.year||'')+' official trailer');
-      container.innerHTML='<div class="trailer-empty">No trailer was listed in the movie catalogue. <a href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube for this trailer ↗</a></div>';
+      container.innerHTML='<div class="trailer-empty">No embeddable trailer was found automatically for this title.</div>';
      }
     }).catch(()=>{
      if(container&&container.isConnected&&window.currentMovie===m){
-      const searchUrl='https://www.youtube.com/results?search_query='+encodeURIComponent(title+' '+(x.year||m.year||'')+' official trailer');
-      container.innerHTML='<div class="trailer-empty">Could not verify a trailer automatically. <a href="'+searchUrl+'" target="_blank" rel="noopener noreferrer">Search YouTube ↗</a></div>';
+      container.innerHTML='<div class="trailer-empty">Automatic trailer lookup is temporarily unavailable.</div>';
      }
     });
   }
