@@ -245,7 +245,7 @@ function renderSuggestions(items,people=[]){
  box.querySelectorAll('[data-suggest]').forEach(b=>b.addEventListener('click',()=>{
   const entry=suggestItems[Number(b.dataset.suggest)];closeSuggestions();
   if(entry.type==='person')showFilmography(entry.data.name,false,entry.data.id);
-  else{$('q').value=entry.data.title;details(entry.data)}
+  else{$('q').value=entry.data.title;jsonp('list_movies',{query_term:entry.data.title,limit:10,sort_by:'year',order_by:'desc'}).then(result=>{const list=result.movies||[];const match=list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase()&&(!entry.data.year||String(m.year)===String(entry.data.year)))||list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase());if(match)details(match);else{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='This title is not currently available in the movie catalogue.';}}).catch(()=>{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='Could not load this movie. Please try again.';})}
  }));
 }
 $('q').addEventListener('input',()=>{
@@ -270,7 +270,7 @@ $('q').addEventListener('keydown',e=>{
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
   e.preventDefault();suggestIndex=(suggestIndex+(e.key==='ArrowDown'?1:-1)+suggestItems.length)%suggestItems.length;
   $('suggestions').querySelectorAll('.suggestion').forEach((b,i)=>{b.classList.toggle('active',i===suggestIndex);b.setAttribute('aria-selected',String(i===suggestIndex))});
- }else if(e.key==='Enter'&&suggestIndex>=0){e.preventDefault();const entry=suggestItems[suggestIndex];closeSuggestions();if(entry.type==='person')showFilmography(entry.data.name,false,entry.data.id);else{$('q').value=entry.data.title;details(entry.data)}}
+ }else if(e.key==='Enter'&&suggestIndex>=0){e.preventDefault();const entry=suggestItems[suggestIndex];closeSuggestions();if(entry.type==='person')showFilmography(entry.data.name,false,entry.data.id);else{$('q').value=entry.data.title;jsonp('list_movies',{query_term:entry.data.title,limit:10,sort_by:'year',order_by:'desc'}).then(result=>{const list=result.movies||[];const match=list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase()&&(!entry.data.year||String(m.year)===String(entry.data.year)))||list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase());if(match)details(match);else{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='This title is not currently available.';}}).catch(()=>{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='Could not load this movie.';})}}
 });
 $('clearSearch').onclick=()=>{$('q').value='';$('clearSearch').hidden=true;closeSuggestions();$('q').focus();};
 document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))closeSuggestions()});
