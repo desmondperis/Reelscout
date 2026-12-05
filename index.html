@@ -101,7 +101,7 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
 .torrent-download{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#19150d}
 .torrent-magnet{background:#ffffff0b;border:1px solid #ffffff24;color:var(--text)}
 @media(max-width:560px){.torrent-row{align-items:flex-start;flex-direction:column}.torrent-actions{width:100%;justify-content:stretch}.torrent-actions a{flex:1}}
-.movie-poster-column{min-width:0}.download-box{margin-top:14px;padding:14px;border:1px solid #ffffff18;background:linear-gradient(145deg,#1b1e28,#12141b);border-radius:15px}.download-box h3{font-size:15px;margin:0 0 4px}.download-hint{font-size:12px;color:var(--muted);margin:0 0 12px}.quality-options{display:grid;gap:8px}.quality-choice{width:100%;text-align:left;background:#ffffff08;color:var(--text);border:1px solid #ffffff20;padding:10px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.quality-choice.selected{border-color:var(--gold);background:#e8bd5817;color:var(--gold-2)}.quality-choice small{color:var(--muted);font-size:11px;font-weight:500}.download-actions{display:none;gap:8px;margin-top:8px}.download-actions.show{display:grid}.download-actions a{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:750}.download-actions .torrent-download{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#19150d}.download-actions .torrent-magnet{background:#ffffff0b;border:1px solid #ffffff24;color:var(--text)}.download-unavailable{font-size:12px;color:var(--muted);margin-top:8px}@media(max-width:650px){.movie-hero{grid-template-columns:minmax(112px,34%) minmax(0,1fr)}.download-box{padding:10px}.quality-choice{font-size:12px;padding:9px 8px}.quality-choice small{font-size:10px}}</style><style>
+.movie-poster-column{min-width:0}.download-box{margin-top:14px;padding:14px;border:1px solid #ffffff18;background:linear-gradient(145deg,#1b1e28,#12141b);border-radius:15px}.download-box h3{font-size:15px;margin:0 0 4px}.download-hint{font-size:12px;color:var(--muted);margin:0 0 12px}.quality-options{display:grid;gap:8px}.quality-choice{width:100%;text-align:left;background:#ffffff08;color:var(--text);border:1px solid #ffffff20;padding:10px 11px;display:flex;justify-content:space-between;align-items:center;gap:8px}.quality-choice.selected{border-color:var(--gold);background:#e8bd5817;color:var(--gold-2)}.quality-choice small{color:var(--muted);font-size:11px;font-weight:500}.download-actions{display:none;gap:8px;margin-top:8px}.download-actions.show{display:grid}.download-actions a{display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:750}.download-actions .torrent-download{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#19150d}.download-actions .torrent-magnet{background:#ffffff0b;border:1px solid #ffffff24;color:var(--text)}.download-unavailable{font-size:12px;color:var(--muted);margin-top:8px}@media(max-width:650px){.movie-hero{grid-template-columns:minmax(112px,34%) minmax(0,1fr)}.download-box{padding:10px}.quality-choice{font-size:12px;padding:9px 8px}.quality-choice small{font-size:10px}}.movie-poster-column{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.download-box{margin-top:0;padding:12px;min-width:0}.download-box h3,.download-hint{display:none}.quality-options{gap:7px}.quality-choice{padding:9px 8px;font-size:12px}.quality-choice small{font-size:10px}.movie-person button{all:unset;cursor:pointer;color:var(--gold-2);font-weight:700}.movie-person button:hover{text-decoration:underline}.filmography-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}.filmography-card{border:1px solid #ffffff16;background:#ffffff07;border-radius:12px;padding:10px}.filmography-card b{display:block;font-size:13px}.filmography-card span{font-size:11px;color:var(--muted)}@media(max-width:650px){.movie-hero{grid-template-columns:minmax(0,1fr)}.movie-poster-column{grid-template-columns:minmax(0,42%) minmax(0,1fr);gap:10px}.download-box{padding:9px}.quality-choice{font-size:11px;gap:4px}.quality-choice small{font-size:9px}}</style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
 body{margin:0}
@@ -286,6 +286,16 @@ async function load(){
   applyLanguageFilter();
  }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
 }
+async function showFilmography(person){
+ $('moviePageContent').innerHTML='<div class="status">Finding movies for '+esc(person)+'…</div>';
+ try{
+  const r=await fetch('/api/filmography?name='+encodeURIComponent(person));
+  if(!r.ok)throw new Error('Filmography is temporarily unavailable.');
+  const data=await r.json(),rows=data.movies||[];
+  $('moviePageContent').innerHTML='<button class="secondary back-button" id="backToMovie">← Back to movie</button><div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="muted">'+rows.length+' titles found</p><div class="filmography-grid">'+(rows.length?rows.map(m=>'<div class="filmography-card"><b>'+esc(m.title)+'</b><span>'+esc(m.year||'Year unknown')+' · '+esc(m.role||'Film')+'</span></div>').join(''):'<p class="muted">No filmography entries found.</p>')+'</div>';
+  $('backToMovie').onclick=()=>details(window.currentMovie);
+ }catch(e){$('moviePageContent').innerHTML='<button class="secondary back-button" id="backToMovie">← Back to movie</button><p class="status">'+esc(e.message)+'</p>'; $('backToMovie').onclick=()=>details(window.currentMovie);}
+}
 function omdbDetailsById(imdbId){
  return new Promise(resolve=>{
   if(!imdbId){resolve({});return}
@@ -302,6 +312,7 @@ function omdbDetailsById(imdbId){
 }
 function fact(label,value){return value&&value!=='N/A'?'<div class="movie-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></div>':''}
 async function details(m){
+ window.currentMovie=m;
  $('catalog').hidden=true;$('moviePage').hidden=false;window.scrollTo({top:0,behavior:'smooth'});
  $('moviePageContent').innerHTML='<div class="status">Loading movie details…</div>';
  try{
@@ -313,7 +324,9 @@ async function details(m){
   const trailer=String(x.yt_trailer_code||'').match(/^[A-Za-z0-9_-]{6,}$/)?x.yt_trailer_code:'';
   const qualities=[...new Set(torrents.map(t=>t.quality+(t.type==='web'?' WEB':'')).filter(Boolean))];
   const actors=(omdb.Actors&&omdb.Actors!=='N/A'?omdb.Actors:(x.cast||[]).map(c=>c.name).join(', ')).split(',').map(s=>s.trim()).filter(Boolean);
-  const castHtml=actors.length?actors.slice(0,12).map(n=>'<div class="movie-person"><b>'+esc(n)+'</b><span>Cast</span></div>').join(''):'<div class="muted">Cast information unavailable</div>';
+  const directorNames=(omdb.Director&&omdb.Director!=='N/A'?omdb.Director:'').split(',').map(s=>s.trim()).filter(Boolean);
+  const castHtml=actors.length?actors.slice(0,12).map(n=>'<div class="movie-person"><b><button type="button" data-person="'+esc(n)+'">'+esc(n)+'</button></b><span>Cast</span></div>').join(''):'<div class="muted">Cast information unavailable</div>';
+  const directorHtml=directorNames.map(n=>'<div class="movie-person"><b><button type="button" data-person="'+esc(n)+'">'+esc(n)+'</button></b><span>Director</span></div>').join('');
   const title=x.title_long||x.title||m.title;
   const overview=omdb.Plot&&omdb.Plot!=='N/A'?omdb.Plot:(x.description_full||x.summary||'No synopsis available.');
   const facts=[
@@ -328,7 +341,7 @@ async function details(m){
   ].join('');
   $('moviePageContent').innerHTML=`
    <div class="movie-hero">
-    <div class="movie-poster-column"><img class="movie-hero-poster" src="${esc(x.large_cover_image||poster(x))}" alt="${esc(title)} poster"><div class="download-box"><h3>Download movie</h3><p class="download-hint">Choose a resolution to see download options</p><div class="quality-options">${torrents.length?torrents.map((t,i)=>{const size=t.size||(t.size_bytes?((t.size_bytes/1073741824).toFixed(2)+" GB"):"Size unavailable");const quality=String(t.quality||"Video").toUpperCase()+(t.type?" · "+String(t.type).toUpperCase():"");return '<button type="button" class="quality-choice" data-quality-index="'+i+'"><span>'+esc(quality)+'</span><small>'+esc(size)+'</small></button><div class="download-actions" data-download-index="'+i+'">'+(t.url?'<a class="torrent-download" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Download .torrent ↓</a>':"")+(t.hash?'<a class="torrent-magnet" href="magnet:?xt=urn:btih:'+encodeURIComponent(String(t.hash))+'&dn='+encodeURIComponent(title)+'">Open magnet link</a>':"")+(!t.url&&!t.hash?'<span class="download-unavailable">No download link supplied for this quality.</span>':"")+"</div>";}).join(""):'<div class="download-unavailable">No download options supplied by the provider.</div>'}</div></div></div>
+    <div class="movie-poster-column"><img class="movie-hero-poster" src="${esc(x.large_cover_image||poster(x))}" alt="${esc(title)} poster"><div class="download-box"><div class="quality-options">${torrents.length?torrents.map((t,i)=>{const size=t.size||(t.size_bytes?((t.size_bytes/1073741824).toFixed(2)+" GB"):"Size unavailable");const quality=String(t.quality||"Video").toUpperCase()+(t.type?" · "+String(t.type).toUpperCase():"");return '<button type="button" class="quality-choice" data-quality-index="'+i+'"><span>'+esc(quality)+'</span><small>'+esc(size)+'</small></button><div class="download-actions" data-download-index="'+i+'">'+(t.url?'<a class="torrent-download" href="'+esc(t.url)+'" target="_blank" rel="noopener noreferrer">Download .torrent ↓</a>':"")+(t.hash?'<a class="torrent-magnet" href="magnet:?xt=urn:btih:'+encodeURIComponent(String(t.hash))+'&dn='+encodeURIComponent(title)+'">Open magnet link</a>':"")+(!t.url&&!t.hash?'<span class="download-unavailable">No download link supplied for this quality.</span>':"")+"</div>";}).join(""):'<div class="download-unavailable">No download options supplied by the provider.</div>'}</div></div></div>
     <div>
      <div class="movie-kicker">Movie details</div>
      <h1 class="movie-title">${esc(title)}</h1>
@@ -341,10 +354,11 @@ async function details(m){
     </div>
    </div>
    <section class="movie-section"><h2>Official trailer</h2>${trailer?'<div class="trailer-frame"><iframe src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(trailer)+'" title="'+esc(title)+' trailer" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>':'<div class="trailer-empty">A YouTube trailer is not available for this title.</div>'}</section>
-   <section class="movie-section"><h2>Cast</h2><div class="movie-people">${castHtml}</div></section>
+   <section class="movie-section"><h2>Director</h2><div class="movie-people">${directorHtml||'<div class="muted">Director information unavailable</div>'}</div></section><section class="movie-section"><h2>Cast</h2><div class="movie-people">${castHtml}</div></section>
 
   `;
   document.querySelectorAll('[data-quality-index]').forEach(button=>{button.addEventListener('click',()=>{const index=button.dataset.qualityIndex;document.querySelectorAll('.quality-choice').forEach(b=>b.classList.toggle('selected',b===button));document.querySelectorAll('.download-actions').forEach(panel=>panel.classList.toggle('show',panel.dataset.downloadIndex===index));});});
+  document.querySelectorAll('[data-person]').forEach(button=>button.addEventListener('click',()=>showFilmography(button.dataset.person)));
  }catch(e){$('moviePageContent').innerHTML='<div class="status">'+esc(e.message)+'</div>'}
 }
 $('backToCatalog').onclick=()=>{$('moviePage').hidden=true;$('catalog').hidden=false;window.scrollTo({top:0,behavior:'smooth'})};
