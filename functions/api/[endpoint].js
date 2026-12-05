@@ -2,47 +2,37 @@ export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
 
   if (endpoint === "filmography") {
-    const name = (new URL(request.url).searchParams.get("name") || "").trim();
-    if (!name || name.length > 100) return Response.json({ movies: [] }, { status: 400 });
-    const headers = { "Accept": "application/sparql-results+json", "User-Agent": "ReelScout/1.0 (filmography)" };
-    try {
-      const searchUrl = new URL("https://www.wikidata.org/w/api.php");
-      searchUrl.search = new URLSearchParams({ action:"wbsearchentities", search:name, language:"en", format:"json", type:"item", limit:"10" });
-      const sr = await fetch(searchUrl, { headers:{ "Accept":"application/json" }, signal:AbortSignal.timeout(12000) });
-      if (!sr.ok) throw new Error("Person search failed");
-      const candidates = (await sr.json()).search || [];
-      const person = candidates.find(x => x.label?.toLowerCase() === name.toLowerCase() && /human|actor|actress|film director/i.test(x.description || "")) ||
-        candidates.find(x => /human|actor|actress|film director/i.test(x.description || ""));
-      if (!person) return Response.json({ person:name, movies:[] }, { headers:{ "Cache-Control":"public, max-age=3600" } });
-      const queryFor = property => `SELECT ?film ?filmLabel ?date WHERE {
-        ?film wdt:${property} wd:${person.id}.
+    const name=(new URL(request.url).searchParams.get("name")||"").trim();
+    if(!name||name.length>100)return Response.json({movies:[]},{status:400});
+    try{
+      const searchUrl=new URL("https://www.wikidata.org/w/api.php");
+      searchUrl.search=new URLSearchParams({action:"wbsearchentities",search:name,language:"en",format:"json",type:"item",limit:"20"});
+      const sr=await fetch(searchUrl,{headers:{"Accept":"application/json","User-Agent":"ReelScout/1.0"},signal:AbortSignal.timeout(12000)});
+      if(!sr.ok)throw new Error("Wikidata person search failed");
+      const candidates=(await sr.json()).search||[];
+      const person=candidates.find(x=>x.label?.toLowerCase()===name.toLowerCase()&&/film director|actor|actress|screenwriter/i.test(x.description||""))
+        ||candidates.find(x=>/film director|actor|actress|screenwriter/i.test(x.description||""));
+      if(!person)return Response.json({person:name,movies:[],message:"No matching film professional found."},{headers:{"Cache-Control":"public,max-age=1800"}});
+      const sparql=`SELECT DISTINCT ?film ?filmLabel ?date ?role WHERE {
+        { ?film wdt:P57 wd:${person.id}. BIND("Director" AS ?role) }
+        UNION
+        { ?film wdt:P161 wd:${person.id}. BIND("Cast" AS ?role) }
         OPTIONAL { ?film wdt:P577 ?date. }
-        OPTIONAL { ?film rdfs:label ?filmLabel FILTER(LANG(?filmLabel)="en"). }
+        SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
       } ORDER BY DESC(?date) LIMIT 300`;
-      async function fetchCredits(property, role) {
-        const url = "https://query.wikidata.org/sparql?query=" + encodeURIComponent(queryFor(property)) + "&format=json";
-        const response = await fetch(url, { headers, signal:AbortSignal.timeout(18000) });
-        if (!response.ok) throw new Error("Filmography query failed");
-        const json = await response.json();
-        return (json.results?.bindings || []).map(row => ({
-          id: row.film?.value || "",
-          title: row.filmLabel?.value || "Untitled",
-          year: row.date?.value ? row.date.value.slice(0,4) : "",
-          role
-        }));
+      const url="https://query.wikidata.org/sparql?query="+encodeURIComponent(sparql)+"&format=json";
+      const qr=await fetch(url,{headers:{"Accept":"application/sparql-results+json","User-Agent":"ReelScout/1.0"},signal:AbortSignal.timeout(25000)});
+      if(!qr.ok)throw new Error("Wikidata filmography query failed");
+      const data=await qr.json();
+      const seen=new Map();
+      for(const row of data.results?.bindings||[]){
+        const id=row.film?.value||"";
+        if(!id)continue;
+        const item={id,title:row.filmLabel?.value||"Untitled",year:row.date?.value?.slice(0,4)||"",role:row.role?.value||"Film"};
+        if(seen.has(id)&&seen.get(id).role!==item.role)seen.get(id).role="Director & Cast";else seen.set(id,item);
       }
-      const [directed, acted] = await Promise.all([fetchCredits("P57","Director"),fetchCredits("P161","Cast")]);
-      const seen = new Map();
-      for (const film of [...directed,...acted]) {
-        const key = film.id || (film.title+"|"+film.year);
-        if (seen.has(key)) seen.get(key).role = "Director & Cast";
-        else seen.set(key, film);
-      }
-      const movies = [...seen.values()].sort((a,b)=>(b.year||"").localeCompare(a.year||""));
-      return Response.json({ person:person.label, movies }, { headers:{ "Cache-Control":"public, max-age=3600, s-maxage=86400" } });
-    } catch (error) {
-      return Response.json({ movies:[], error:"Filmography provider is temporarily unavailable." }, { status:502 });
-    }
+      return Response.json({person:person.label,personId:person.id,movies:[...seen.values()].sort((x,y)=>(y.year||"").localeCompare(x.year||""))},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
+    }catch(error){return Response.json({movies:[],error:"Filmography provider is temporarily unavailable. Please try again."},{status:502});}
   }
 
   if (endpoint === "subtitles" && request.method === "GET") {
