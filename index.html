@@ -131,12 +131,21 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
 .pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:28px 0 12px}
 .pager button{min-width:0;padding:8px 11px}
 .page-numbers{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
-.page-numbers button{min-width:34px;padding:7px 9px}
+.page-numbers button{min-width:0;padding:2px 4px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important;font-size:12px;line-height:1.2}
+.page-numbers button:hover:not(:disabled){color:var(--text)!important;background:transparent!important}
+.page-numbers button.current{color:var(--gold-2)!important;font-weight:750;text-decoration:underline;text-underline-offset:3px;border:0!important;background:transparent!important}
+.pager{gap:7px;margin:18px 0 8px;font-size:11px}
+.pager button{min-width:0;padding:3px 6px;font-size:11px;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+.pager button:hover:not(:disabled){color:var(--text)!important;background:transparent!important}
+.pager button:disabled{opacity:.35}
+.page-ellipsis{font-size:11px;padding:0 1px}
+.page-jump{gap:4px;font-size:11px}
+.page-jump input{width:42px;padding:4px 5px;font-size:11px;border-radius:5px}
 .page-numbers button.current{border-color:var(--gold-2);color:var(--gold-2);background:#d8b45a12}
 .page-ellipsis{color:var(--muted);padding:0 3px}
 .page-jump{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
 .page-jump input{width:62px;min-width:0;padding:8px 6px;background:#11141b;color:var(--text);border:1px solid var(--line);border-radius:8px}
-@media(max-width:560px){.pager{gap:6px}.pager button{font-size:12px;padding:7px 8px}.page-numbers{gap:4px}.page-numbers button{min-width:30px;padding:6px 7px}.page-jump{width:100%;justify-content:center;margin-top:5px}}
+@media(max-width:560px){.pager{gap:6px}.pager button{font-size:11px;padding:3px 5px}.page-numbers{gap:4px}.page-numbers button{min-width:0;padding:2px 3px;font-size:11px}.page-jump{width:100%;justify-content:center;margin-top:5px}}
 </style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
