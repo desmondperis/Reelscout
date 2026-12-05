@@ -317,15 +317,9 @@ for(let y=new Date().getFullYear();y>=1900;y--){
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
 function applyLanguageFilter(){
- const lang=$('language').value, age=$('ageRating').value;
- visibleMovies=movies.filter(m=>{
-  const languageMatch=!lang||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang);
-  const rated=String(m.omdbRated||'').toUpperCase();
-  const ageMatch=!age||(age==='Not Rated'?rated==='NOT RATED':rated===age.toUpperCase());
-  return languageMatch&&ageMatch;
- });
+ visibleMovies=movies;
  $('count').textContent=total.toLocaleString()+' titles · '+visibleMovies.length+' shown on this page';
- $('status').textContent=visibleMovies.length?'':(movies.length?'No movies in this language on this page.':'No movies found.');
+ $('status').textContent=visibleMovies.length?'':'No movies match these filters.';
  $('grid').innerHTML=peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('')+visibleMovies.map((m,i)=>`<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))} · ${esc(m.omdbLanguage||'Language unavailable')}</div></article>`).join('');
  [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>el.onclick=()=>details(visibleMovies[Number(el.dataset.i)]));
@@ -334,30 +328,53 @@ async function load(){
  $('status').textContent='Loading…';$('grid').innerHTML='';
  $('heading').textContent=query?'Search results':'Latest movies';
  try{
-  const p={limit:20,page,sort_by:$('sort').value,order_by:$('order').value,with_rt_ratings:true};
-  if(query)p.query_term=query;
-  if($('quality').value)p.quality=$('quality').value;
-  if($('genre').value)p.genre=$('genre').value;
-  if($('minRating').value)p.minimum_rating=$('minRating').value;
-  if($('year').value)p.year=$('year').value;
-  const [movieResult,personResult]=await Promise.allSettled([
-   jsonp('list_movies',p),
-   query?fetch('/api/people-search?q='+encodeURIComponent(query)).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||'People search failed');return d;}):Promise.resolve({people:[]})
-  ]);
-  if(movieResult.status==='fulfilled'){const d=movieResult.value;movies=d.movies||[];total=Number(d.movie_count||0);}
-  else {movies=[];total=0;}
-  peopleResults=personResult.status==='fulfilled'?(personResult.value.people||[]):[];
-  $('status').textContent='Loading language information…';
-  await enrichLanguages(movies);
-  if($('ageRating').value){
-   $('status').textContent='Checking age ratings with IMDb/OMDb…';
-   await enrichAgeRatings(movies);
+  const base={limit:20,sort_by:$('sort').value,order_by:$('order').value,with_rt_ratings:true};
+  if(query)base.query_term=query;
+  if($('quality').value)base.quality=$('quality').value;
+  if($('genre').value)base.genre=$('genre').value;
+  if($('minRating').value)base.minimum_rating=$('minRating').value;
+  if($('year').value)base.year=$('year').value;
+  const clientFilter=Boolean($('language').value||$('ageRating').value);
+  const targetCount=page*20;
+  const matches=[];
+  let upstreamPage=clientFilter?1:page;
+  let upstreamTotal=0;
+  let hasMore=false;
+  const languagesFound=new Set();
+  while(matches.length<(clientFilter?targetCount:20)){
+   const result=await jsonp('list_movies',{...base,page:upstreamPage});
+   const batch=result.movies||[];
+   upstreamTotal=Number(result.movie_count||0);
+   if(!batch.length){hasMore=false;break;}
+   $('status').textContent=clientFilter?'Finding 20 matching titles…':'Loading language information…';
+   await enrichLanguages(batch);
+   if($('ageRating').value)await enrichAgeRatings(batch);
+   for(const language of languageNames(batch))languagesFound.add(language);
+   const lang=$('language').value,age=$('ageRating').value;
+   const filtered=batch.filter(m=>{
+    const languageMatch=!lang||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang);
+    const rated=String(m.omdbRated||'').toUpperCase();
+    const ageMatch=!age||(age==='Not Rated'?rated==='NOT RATED':rated===age.toUpperCase());
+    return languageMatch&&ageMatch;
+   });
+   matches.push(...filtered);
+   hasMore=upstreamPage*20<upstreamTotal;
+   if(!clientFilter||!hasMore||upstreamPage>=Math.ceil(upstreamTotal/20))break;
+   upstreamPage++;
   }
+  total=upstreamTotal;
+  movies=clientFilter?matches.slice((page-1)*20,page*20):matches.slice(0,20);
   const previous=$('language').value;
-  const languages=languageNames(movies);
+  const languages=[...languagesFound].sort((x,y)=>x.localeCompare(y));
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>`<option value="${esc(l.toLowerCase())}">${esc(l)}</option>`).join('');
   if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
-  $('page').textContent='Page '+page;$('prev').disabled=page<=1;$('next').disabled=movies.length<20;
+  $('page').textContent='Page '+page;
+  $('prev').disabled=page<=1;
+  $('next').disabled=clientFilter?!hasMore:movies.length<20&&page*20>=total;
+  peopleResults=[];
+  if(query){
+   try{const response=await fetch('/api/people-search?q='+encodeURIComponent(query));const data=await response.json();if(response.ok)peopleResults=data.people||[];}catch(e){}
+  }
   applyLanguageFilter();
  }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
 }
