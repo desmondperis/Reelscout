@@ -86,44 +86,68 @@ export async function onRequest({ request, params, env }) {
     const imdbId = (incoming.searchParams.get("imdb_id") || "").trim();
     const title = (incoming.searchParams.get("title") || "").trim();
     const year = (incoming.searchParams.get("year") || "").trim();
-    const key = env?.TMDB_API_KEY;
-    if (!key) return Response.json({ trailer: null, fallback: "search" }, { headers: { "Cache-Control": "public, max-age=300" } });
-    try {
-      const headers = { "Accept": "application/json" };
-      let movieId = null;
-      if (/^tt\d+$/.test(imdbId)) {
-        const findUrl = new URL("https://api.themoviedb.org/3/find/" + encodeURIComponent(imdbId));
-        findUrl.search = new URLSearchParams({ api_key:key, external_source:"imdb_id" });
-        const found = await fetch(findUrl, { headers, signal:AbortSignal.timeout(7000) });
-        if (found.ok) {
-          const data = await found.json();
-          movieId = data.movie_results?.[0]?.id || null;
-        }
-      }
-      if (!movieId && title) {
-        const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
-        searchUrl.search = new URLSearchParams({ api_key:key, query:title, year:/^\d{4}$/.test(year)?year:"", include_adult:"false" });
-        const searched = await fetch(searchUrl, { headers, signal:AbortSignal.timeout(7000) });
+    const youtubeKey = env?.YOUTUBE_API_KEY;
+    const tmdbKey = env?.TMDB_API_KEY;
+
+    // Prefer the first embeddable YouTube result for the exact movie title/year.
+    if (youtubeKey && title) {
+      try {
+        const query = [title, /^\\d{4}$/.test(year) ? year : "", "official trailer"].filter(Boolean).join(" ");
+        const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
+        searchUrl.search = new URLSearchParams({
+          key: youtubeKey,
+          part: "snippet",
+          q: query,
+          type: "video",
+          maxResults: "1",
+          videoEmbeddable: "true",
+          order: "relevance",
+          safeSearch: "none"
+        });
+        const searched = await fetch(searchUrl, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(9000) });
         if (searched.ok) {
-          const results = (await searched.json()).results || [];
-          movieId = results[0]?.id || null;
+          const results = (await searched.json()).items || [];
+          const videoId = results[0]?.id?.videoId;
+          if (videoId) return Response.json({ trailer: videoId, name: results[0]?.snippet?.title || "", source: "youtube" }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
         }
+      } catch (error) {
+        // Continue to the TMDB catalogue fallback below.
       }
-      if (movieId) {
-        const videosUrl = new URL("https://api.themoviedb.org/3/movie/" + movieId + "/videos");
-        videosUrl.search = new URLSearchParams({ api_key:key });
-        const response = await fetch(videosUrl, { headers, signal:AbortSignal.timeout(7000) });
-        if (response.ok) {
-          const videos = (await response.json()).results || [];
-          const youtube = videos.filter(v => v.site === "YouTube" && /trailer|teaser/i.test(v.type || ""));
-          youtube.sort((a,b) => Number(Boolean(b.official))-Number(Boolean(a.official)) || Number(b.type==="Trailer")-Number(a.type==="Trailer"));
-          if (youtube[0]?.key) return Response.json({ trailer:youtube[0].key, name:youtube[0].name }, { headers: { "Cache-Control":"public, max-age=3600, s-maxage=86400" } });
-        }
-      }
-      return Response.json({ trailer:null, fallback:"search" }, { headers: { "Cache-Control":"public, max-age=300" } });
-    } catch (error) {
-      return Response.json({ trailer:null, fallback:"search" }, { headers: { "Cache-Control":"public, max-age=120" } });
     }
+
+    // TMDB fallback is useful when YouTube search is not configured or returns no embeddable result.
+    if (tmdbKey) {
+      try {
+        const headers = { "Accept": "application/json" };
+        let movieId = null;
+        if (/^tt\\d+$/.test(imdbId)) {
+          const findUrl = new URL("https://api.themoviedb.org/3/find/" + encodeURIComponent(imdbId));
+          findUrl.search = new URLSearchParams({ api_key:tmdbKey, external_source:"imdb_id" });
+          const found = await fetch(findUrl, { headers, signal:AbortSignal.timeout(7000) });
+          if (found.ok) movieId = (await found.json()).movie_results?.[0]?.id || null;
+        }
+        if (!movieId && title) {
+          const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
+          searchUrl.search = new URLSearchParams({ api_key:tmdbKey, query:title, year:/^\\d{4}$/.test(year)?year:"", include_adult:"false" });
+          const searched = await fetch(searchUrl, { headers, signal:AbortSignal.timeout(7000) });
+          if (searched.ok) movieId = (await searched.json()).results?.[0]?.id || null;
+        }
+        if (movieId) {
+          const videosUrl = new URL("https://api.themoviedb.org/3/movie/" + movieId + "/videos");
+          videosUrl.search = new URLSearchParams({ api_key:tmdbKey });
+          const response = await fetch(videosUrl, { headers, signal:AbortSignal.timeout(7000) });
+          if (response.ok) {
+            const videos = (await response.json()).results || [];
+            const youtube = videos.filter(v => v.site === "YouTube" && /trailer|teaser/i.test(v.type || ""));
+            youtube.sort((a,b) => Number(Boolean(b.official))-Number(Boolean(a.official)) || Number(b.type==="Trailer")-Number(a.type==="Trailer"));
+            if (youtube[0]?.key) return Response.json({ trailer:youtube[0].key, name:youtube[0].name, source:"tmdb" }, { headers: { "Cache-Control":"public, max-age=3600, s-maxage=86400" } });
+          }
+        }
+      } catch (error) {
+        // Fall through to the client-side YouTube search link.
+      }
+    }
+    return Response.json({ trailer:null, fallback:"search" }, { headers: { "Cache-Control":"public, max-age=300" } });
   }
 
   if (endpoint === "subtitles" && request.method === "GET") {
