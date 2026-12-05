@@ -311,6 +311,7 @@ async function load(){
  }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
 }
 async function showFilmography(person){
+ $('backToCatalog').style.display='none';
  $('moviePageContent').innerHTML='<div class="status">Loading filmography…</div>';
  try{
   const r=await fetch('/api/filmography?name='+encodeURIComponent(person));
@@ -342,7 +343,7 @@ async function showFilmography(person){
    if(item&&item.yts)details(item.yts);
    else if(item&&item.url)window.open(item.url,'_blank','noopener');
   }));
-  $('backToMovie').onclick=()=>details(window.currentMovie);
+  $('backToMovie').onclick=()=>{$('backToCatalog').style.display='';details(window.currentMovie)};
  }catch(e){$('moviePageContent').innerHTML='<button class="secondary back-button" id="backToMovie">← Back to movie</button><p class="status">'+esc(e.message)+'</p>'; $('backToMovie').onclick=()=>details(window.currentMovie);}
 }
 function omdbDetailsById(imdbId){
@@ -413,7 +414,7 @@ async function details(m){
    const out=$('subtitleResults'),lang=$('subtitleLanguage').value;
    out.innerHTML='<p class="muted">Searching…</p>';
    try{
-    const imdb=String(x.imdb_code||m.imdb_code||'').replace(/^tt/,'');
+    const imdb=String(x.imdb_code||m.imdb_code||'');
     const params=new URLSearchParams({languages:lang,query:title});
     if(imdb)params.set('imdb_id',imdb);
     const response=await fetch('/api/subtitles?'+params.toString());
