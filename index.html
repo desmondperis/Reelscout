@@ -265,8 +265,8 @@ $('q').addEventListener('input',()=>{
    if(request!==suggestRequest)return;
    $('suggestions').innerHTML='<div class="search-note">Search unavailable. Please try again.</div>';
   }
- });
-}
+ },220);
+});
 async function enrichLanguages(list){
  list.forEach(item=>{ item.omdbLanguage=item.language||''; });
 }
