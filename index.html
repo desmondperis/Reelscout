@@ -382,6 +382,27 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 .home-browse-cta h2{margin:0 0 5px;font-size:20px}.home-browse-cta p{margin:0 0 15px;color:var(--muted)}
 .home-browse-cta a{display:inline-block;text-decoration:none}
 @media(max-width:700px){nav{flex-wrap:wrap}.main-nav{order:3;width:100%;margin:0;gap:20px}.home-page{padding:22px 14px 50px}}
+</style><style id="pagination-final">
+/* Pagination: one tidy, non-scrollable row */
+#pagerControls{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;gap:clamp(2px,.55vw,8px)!important;width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important;white-space:nowrap!important;box-sizing:border-box!important;margin:16px auto 10px!important;padding:0 2px!important}
+#pagerControls>button{display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;min-width:0!important;width:auto!important;padding:4px 5px!important;margin:0!important;font-size:clamp(10px,1vw,13px)!important;line-height:1.15!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+#pagerControls>button:disabled{opacity:.35}
+#pagerControls .page-numbers{display:flex!important;flex:0 1 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:center!important;gap:clamp(1px,.35vw,5px)!important;min-width:0!important;width:auto!important}
+#pagerControls .page-numbers button{flex:0 0 auto!important;min-width:0!important;width:auto!important;padding:3px 3px!important;font-size:clamp(10px,1vw,13px)!important;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--muted)!important}
+#pagerControls .page-numbers button.current{color:var(--gold-2)!important;font-weight:750!important;text-decoration:underline!important;text-underline-offset:3px}
+#pagerControls .page-ellipsis{flex:0 0 auto!important;font-size:11px!important;padding:0 1px!important;color:var(--muted)!important}
+#pagerControls .page-jump{display:flex!important;flex:0 0 auto!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;width:auto!important;min-width:0!important;margin:0!important;padding:0!important;font-size:clamp(9px,.95vw,12px)!important;white-space:nowrap!important}
+#pagerControls .page-jump input{flex:0 0 auto!important;width:clamp(30px,3.6vw,46px)!important;min-width:0!important;padding:4px 2px!important;margin:0!important;font-size:11px!important;box-sizing:border-box!important}
+#pagerControls #page{display:none!important}
+@media(max-width:600px){
+ #pagerControls{justify-content:center!important;gap:1px!important;margin:12px auto 8px!important;padding:0!important}
+ #pagerControls>button{padding:3px 2px!important;font-size:10px!important}
+ #pagerControls .page-numbers{gap:0!important}
+ #pagerControls .page-numbers button{padding:2px 2px!important;font-size:10px!important}
+ #pagerControls .page-jump{gap:2px!important;font-size:9px!important}
+ #pagerControls .page-jump input{width:29px!important;padding:3px 1px!important;font-size:10px!important}
+ #pagerControls .page-ellipsis{font-size:9px!important;padding:0!important}
+}
 </style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></nav></header>
@@ -890,13 +911,12 @@ $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating')
 function renderPagination(){
  const pages=Math.max(1,Math.ceil(total/20));
  const current=Math.min(Math.max(1,page),pages);
- $('prev').disabled=current<=1;
- $('next').disabled=current>=pages;
+ $('prev').disabled=current<=1;$('next').disabled=current>=pages;
  $('page').textContent='Page '+current+' of '+pages;
  $('pageJump').max=String(pages);$('pageJump').placeholder=String(current);
+ const mobile=window.matchMedia('(max-width:600px)').matches;
+ const before=mobile?1:3, after=mobile?1:2;
  const nums=new Set([1]);
- const narrow=window.innerWidth<=600;
- const before=narrow?1:3, after=narrow?1:2;
  for(let n=Math.max(2,current-before);n<=Math.min(pages-1,current+after);n++)nums.add(n);
  if(pages>1)nums.add(pages);
  const sorted=[...nums].sort((a,b)=>a-b);let previous=0,html='';
