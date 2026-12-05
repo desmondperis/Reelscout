@@ -1,43 +1,57 @@
 export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
 
-  if (endpoint === "filmography") {
-    const name = (new URL(request.url).searchParams.get("name") || "").trim();
+  if (endpoint === "people-search" || endpoint === "filmography") {
+    const incoming = new URL(request.url);
+    const name = (incoming.searchParams.get("name") || incoming.searchParams.get("q") || "").trim();
+    const personId = (incoming.searchParams.get("id") || "").trim();
     const key = env?.TMDB_API_KEY;
-    if (!name || name.length > 100) return Response.json({ movies: [], error: "Enter a valid name." }, { status: 400 });
-    if (!key) return Response.json({ movies: [], error: "TMDB API key is not configured on the server." }, { status: 503 });
+    if (!key) return Response.json({ people: [], movies: [], error: "TMDB key is not configured in the Pages Function environment." }, { status: 503 });
+    if (endpoint === "people-search" && (!name || name.length > 100)) return Response.json({ people: [] }, { status: 400 });
+    if (endpoint === "filmography" && !personId && (!name || name.length > 100)) return Response.json({ movies: [] }, { status: 400 });
     try {
       const headers = { "Accept": "application/json" };
-      const searchUrl = new URL("https://api.themoviedb.org/3/search/person");
-      searchUrl.search = new URLSearchParams({ api_key: key, query: name, include_adult: "false", page: "1" });
-      const searchResponse = await fetch(searchUrl, { headers, signal: AbortSignal.timeout(12000) });
-      if (!searchResponse.ok) throw new Error("TMDB person search failed: " + searchResponse.status);
-      const people = (await searchResponse.json()).results || [];
-      if (!people.length) return Response.json({ person: name, movies: [], message: "No matching person was found in TMDB." }, { headers: { "Cache-Control": "public, max-age=1800" } });
-      const normalized = value => String(value || "").normalize("NFKD").replace(/[^a-z0-9]/gi, "").toLowerCase();
-      const person = people.find(p => normalized(p.name) === normalized(name)) || people[0];
+      let person;
+      if (personId && /^\\d+$/.test(personId)) {
+        const detailUrl = new URL("https://api.themoviedb.org/3/person/" + personId);
+        detailUrl.search = new URLSearchParams({ api_key: key });
+        const pr = await fetch(detailUrl, { headers, signal: AbortSignal.timeout(12000) });
+        if (!pr.ok) throw new Error("TMDB person lookup failed");
+        person = await pr.json();
+      } else {
+        const searchUrl = new URL("https://api.themoviedb.org/3/search/person");
+        searchUrl.search = new URLSearchParams({ api_key: key, query: name, include_adult: "false", page: "1" });
+        const sr = await fetch(searchUrl, { headers, signal: AbortSignal.timeout(12000) });
+        if (!sr.ok) throw new Error("TMDB person search failed");
+        const people = (await sr.json()).results || [];
+        if (endpoint === "people-search") {
+          return Response.json({ people: people.slice(0, 8).map(p => ({ id:p.id, name:p.name, known_for_department:p.known_for_department, profile_path:p.profile_path, known_for:(p.known_for||[]).slice(0,3).map(x=>x.title||x.name).filter(Boolean) })) }, { headers: { "Cache-Control": "public, max-age=300" } });
+        }
+        if (!people.length) return Response.json({ person:name, movies:[], message:"No matching actor or director was found." }, { headers: { "Cache-Control": "public, max-age=300" } });
+        const normalized = value => String(value || "").normalize("NFKD").replace(/[^a-z0-9]/gi, "").toLowerCase();
+        person = people.find(p => normalized(p.name) === normalized(name)) || people[0];
+      }
+      if (endpoint === "people-search") return Response.json({ people: [] });
       const creditsUrl = new URL("https://api.themoviedb.org/3/person/" + encodeURIComponent(person.id) + "/movie_credits");
       creditsUrl.search = new URLSearchParams({ api_key: key });
-      const creditsResponse = await fetch(creditsUrl, { headers, signal: AbortSignal.timeout(15000) });
-      if (!creditsResponse.ok) throw new Error("TMDB credits lookup failed: " + creditsResponse.status);
-      const credits = await creditsResponse.json();
+      const cr = await fetch(creditsUrl, { headers, signal: AbortSignal.timeout(15000) });
+      if (!cr.ok) throw new Error("TMDB credits lookup failed");
+      const credits = await cr.json();
       const merged = new Map();
       for (const item of credits.cast || []) {
         if (!item.id || !item.title) continue;
-        merged.set(item.id, { id: item.id, title: item.title, year: (item.release_date || "").slice(0, 4), role: "Cast", poster_path: item.poster_path || null, overview: item.overview || "", popularity: item.popularity || 0 });
+        merged.set(item.id, { id:item.id, title:item.title, year:(item.release_date||"").slice(0,4), role:"Cast", poster_path:item.poster_path||null, overview:item.overview||"", popularity:item.popularity||0 });
       }
       for (const item of credits.crew || []) {
         if (!item.id || !item.title) continue;
-        const existing = merged.get(item.id);
-        const job = item.job || "Crew";
-        const isDirector = job.toLowerCase() === "director";
-        if (existing) existing.role = isDirector ? "Director & Cast" : existing.role;
-        else merged.set(item.id, { id: item.id, title: item.title, year: (item.release_date || "").slice(0, 4), role: isDirector ? "Director" : job, poster_path: item.poster_path || null, overview: item.overview || "", popularity: item.popularity || 0 });
+        const existing=merged.get(item.id), isDirector=(item.job||"").toLowerCase()==="director";
+        if (existing) { if (isDirector) existing.role="Director & Cast"; }
+        else if (isDirector) merged.set(item.id,{ id:item.id,title:item.title,year:(item.release_date||"").slice(0,4),role:"Director",poster_path:item.poster_path||null,overview:item.overview||"",popularity:item.popularity||0 });
       }
-      const movies = [...merged.values()].sort((x, y) => (y.year || "").localeCompare(x.year || "") || y.popularity - x.popularity);
-      return Response.json({ person: person.name, personId: person.id, profile_path: person.profile_path || null, movies }, { headers: { "Cache-Control": "public, max-age=1800, s-maxage=3600" } });
+      const movies=[...merged.values()].sort((x,y)=>(y.year||"").localeCompare(x.year||"")||y.popularity-x.popularity);
+      return Response.json({ person:person.name,personId:person.id,profile_path:person.profile_path||null,movies },{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
     } catch (error) {
-      return Response.json({ movies: [], error: "TMDB filmography lookup failed. Please try again." }, { status: 502 });
+      return Response.json({ people:[],movies:[],error:"TMDB request failed. Check the API key and try again." },{status:502});
     }
   }
 
