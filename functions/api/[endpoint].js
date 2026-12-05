@@ -81,6 +81,51 @@ export async function onRequest({ request, params, env }) {
     }
   }
 
+  if (endpoint === "movie-trailer" && request.method === "GET") {
+    const incoming = new URL(request.url);
+    const imdbId = (incoming.searchParams.get("imdb_id") || "").trim();
+    const title = (incoming.searchParams.get("title") || "").trim();
+    const year = (incoming.searchParams.get("year") || "").trim();
+    const key = env?.TMDB_API_KEY;
+    if (!key) return Response.json({ trailer: null, fallback: "search" }, { headers: { "Cache-Control": "public, max-age=300" } });
+    try {
+      const headers = { "Accept": "application/json" };
+      let movieId = null;
+      if (/^tt\\d+$/.test(imdbId)) {
+        const findUrl = new URL("https://api.themoviedb.org/3/find/" + encodeURIComponent(imdbId));
+        findUrl.search = new URLSearchParams({ api_key:key, external_source:"imdb_id" });
+        const found = await fetch(findUrl, { headers, signal:AbortSignal.timeout(7000) });
+        if (found.ok) {
+          const data = await found.json();
+          movieId = data.movie_results?.[0]?.id || null;
+        }
+      }
+      if (!movieId && title) {
+        const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
+        searchUrl.search = new URLSearchParams({ api_key:key, query:title, year:/^\\d{4}$/.test(year)?year:"", include_adult:"false" });
+        const searched = await fetch(searchUrl, { headers, signal:AbortSignal.timeout(7000) });
+        if (searched.ok) {
+          const results = (await searched.json()).results || [];
+          movieId = results[0]?.id || null;
+        }
+      }
+      if (movieId) {
+        const videosUrl = new URL("https://api.themoviedb.org/3/movie/" + movieId + "/videos");
+        videosUrl.search = new URLSearchParams({ api_key:key });
+        const response = await fetch(videosUrl, { headers, signal:AbortSignal.timeout(7000) });
+        if (response.ok) {
+          const videos = (await response.json()).results || [];
+          const youtube = videos.filter(v => v.site === "YouTube" && /trailer|teaser/i.test(v.type || ""));
+          youtube.sort((a,b) => Number(Boolean(b.official))-Number(Boolean(a.official)) || Number(b.type==="Trailer")-Number(a.type==="Trailer"));
+          if (youtube[0]?.key) return Response.json({ trailer:youtube[0].key, name:youtube[0].name }, { headers: { "Cache-Control":"public, max-age=3600, s-maxage=86400" } });
+        }
+      }
+      return Response.json({ trailer:null, fallback:"search" }, { headers: { "Cache-Control":"public, max-age=300" } });
+    } catch (error) {
+      return Response.json({ trailer:null, fallback:"search" }, { headers: { "Cache-Control":"public, max-age=120" } });
+    }
+  }
+
   if (endpoint === "subtitles" && request.method === "GET") {
     const key = env?.OPENSUBTITLES_API_KEY;
     if (!key) return Response.json({ error:"OpenSubtitles API key is not configured." }, { status:503 });
