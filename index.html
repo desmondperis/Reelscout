@@ -353,7 +353,8 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
   <div class="shelf-head"><h2 id="shelfTitle">Trending picks</h2><span class="muted" id="shelfHint">From the current catalogue</span></div><div class="discovery-shelf" id="discoveryShelf"></div>
  </section><div class="home-browse-cta"><h2>Looking for something specific?</h2><p>Search the full catalogue or narrow it down with filters.</p><a class="featured-cta" href="#browse">Browse all movies ↗</a></div></section>
 <main id="catalog" hidden>
- <div class="top">
+ <div class="top"><div class="catalog-heading"><div><div class="eyebrow">YOUR NEXT GREAT FILM STARTS HERE</div><h1 id="heading">Discover something great</h1><div class="muted" id="count"></div></div><button id="watchlistView" class="secondary icon-action watchlist-view" type="button" aria-label="Show watchlist" title="Watchlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg><span id="watchlistCount">0</span></button></div>
+
  <div class="filters-shell">
   <button type="button" class="filters-toggle icon-action" id="filtersToggle" aria-label="Show filters" title="Show filters" aria-expanded="false" aria-controls="filtersPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="17" r="2"></circle></svg></button>
   <div class="filters" id="filtersPanel" hidden>
@@ -396,39 +397,13 @@ let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
  const cacheKey='reelscout_api_'+endpoint+'_'+qs.toString();
- let cached=null;
  if(endpoint==='list_movies'){
-  try{cached=JSON.parse(localStorage.getItem(cacheKey)||'null')}catch(e){}
-  // Show the last catalogue immediately, even when the movie provider is slow.
-  if(cached&&cached.data&&Date.now()-cached.time<86400000){
-   if(Date.now()-cached.time>300000){
-    fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'}})
-     .then(r=>r.ok?r.json():Promise.reject(new Error('refresh failed')))
-     .then(p=>{if(p&&p.status==='ok')localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:p.data||{}}))})
-     .catch(()=>{});
-   }
-   return cached.data;
-  }
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.time<300000)return cached.data}catch(e){}
  }
- const controller=new AbortController();
- let timeoutId;
- const request=fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'},signal:controller.signal});
- let response;
- try{
-  response=await Promise.race([
-   request,
-   new Promise((_,reject)=>{timeoutId=setTimeout(()=>{controller.abort();reject(new Error('TIMEOUT: The movie service did not respond within 12 seconds. Tap Retry to try again.'));},12000);})
-  ]);
- }finally{clearTimeout(timeoutId);}
- if(!response.ok) {
-  if(endpoint==='list_movies'&&cached?.data)return cached.data;
-  throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
- }
+ const response=await fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'}});
+ if(!response.ok) throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
  const payload=await response.json();
- if(!payload||payload.status!=='ok') {
-  if(endpoint==='list_movies'&&cached?.data)return cached.data;
-  throw new Error(payload?.status_message||'Movie service returned an invalid response.');
- }
+ if(!payload||payload.status!=='ok') throw new Error(payload?.status_message||'Movie service returned an invalid response.');
  if(endpoint==='list_movies'){try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:payload.data||{}}))}catch(e){}}
  return payload.data||{};
  /* legacy JSONP fallback below */
@@ -651,10 +626,8 @@ async function load(){
   updateDiscovery();
   if(clientFilter&&movies.length<20&&hasMore)$('status').textContent='Showing available matches. More results may require a broader filter.';
  }catch(e){
-  catalogueLoaded=false;
-  $('status').textContent=(e.message||'Could not load movies.')+' ';
-  $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'<button class="secondary" id="retryCatalogue" style="margin:14px 0">Retry</button></div>';
-  $('retryCatalogue').onclick=()=>load();
+  $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
+  $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'</div>';
   // Restore usable pagination after a temporary catalogue/API failure.
   $('prev').disabled=page<=1;
   $('next').disabled=total>0?page*20>=total:false;
@@ -833,7 +806,7 @@ async function details(m,fromHistory=false){
 }
 
 let catalogueLoaded=false;
-function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});}
+function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
 function showBrowse(){ $('homePage').hidden=true;$('catalog').hidden=false;$('moviePage').hidden=true;$('navHome').classList.remove('active');$('navBrowse').classList.add('active');$('searchForm').hidden=false;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
 $('navHome').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#home'},'','#home');showHome();};
 $('navBrowse').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#browse'},'','#browse');showBrowse();};
@@ -854,7 +827,7 @@ async function restoreRoute(){
   }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
  }else if(hash.startsWith('#person/')){
   const person=decodeURIComponent(location.hash.slice(8));
-  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
+  $('catalog').hidden=true;$('moviePage').hidden=false;
   await showFilmography(person,true);
  }else{
   if(hash==='#browse'||hash==='#search'){showBrowse();}else{showHome();}
