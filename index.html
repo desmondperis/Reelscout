@@ -4,20 +4,64 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111116"><title>ReelScout</title>
 <style>
-:root{color-scheme:dark;--bg:#111116;--card:#1c1c24;--muted:#a6a6b1;--gold:#e7bd50;--line:#30303a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f5f5f7;font:15px system-ui,Arial,sans-serif}
-header{position:sticky;top:0;background:#111116f2;border-bottom:1px solid var(--line);z-index:2}
-nav{max-width:1200px;margin:auto;padding:13px 18px;display:flex;align-items:center;gap:15px}
-.logo{font-size:21px;font-weight:900;white-space:nowrap}.logo b{color:var(--gold)}
-form{display:flex;flex:1;gap:8px}input,select{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:white}input{flex:1}
-button{border:0;border-radius:10px;background:var(--gold);color:#17130a;padding:10px 15px;font-weight:800;cursor:pointer}button:disabled{opacity:.4;cursor:default}.secondary{background:var(--card);color:white;border:1px solid var(--line)}
-main{max-width:1200px;margin:auto;padding:22px 18px 50px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.top h1{font-size:25px;margin:0}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters select{padding:9px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:18px}
-.movie{cursor:pointer;min-width:0}.poster{aspect-ratio:2/3;background:var(--card);border-radius:12px;overflow:hidden;position:relative}.poster img{width:100%;height:100%;object-fit:cover}.rating{position:absolute;top:8px;left:8px;background:#111e;padding:4px 7px;border-radius:7px;font-weight:800;font-size:12px}
-.movie h3{font-size:14px;line-height:1.3;margin:8px 0 3px}.muted{color:var(--muted);font-size:12px}.status{color:var(--muted);padding:12px 0;min-height:25px}.pager{display:flex;justify-content:center;align-items:center;gap:15px;margin:28px}
-.modal{display:none;position:fixed;inset:0;z-index:5;background:#000c;overflow:auto;padding:15px;align-items:center;justify-content:center}.modal.show{display:flex}.panel{width:min(800px,100%);background:var(--card);border:1px solid var(--line);border-radius:17px;position:relative;padding:22px}.close{position:absolute;right:10px;top:10px;background:#333;color:white;padding:7px 12px}.detail{display:grid;grid-template-columns:190px 1fr;gap:22px}.detail img{width:100%;border-radius:10px}.detail h2{margin:0 35px 8px 0;font-size:25px}.detail p{color:#d0d0d6;line-height:1.55}.qualities{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.tag{border:1px solid #555;padding:5px 9px;border-radius:7px;font-size:12px}
-@media(max-width:600px){nav{padding:11px;gap:9px}.logo{font-size:18px}main{padding:17px 12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.detail{grid-template-columns:105px 1fr;gap:13px}.detail h2{font-size:20px}.panel{padding:16px}}
+:root{color-scheme:dark;--bg:#0c0d12;--surface:#14161e;--surface-2:#1b1e28;--muted:#9298a8;--text:#f5f6fa;--gold:#e8bd58;--gold-2:#f4d58b;--line:#292d39;--shadow:0 18px 50px #0006}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at 50% -18%,#292334 0%,transparent 42%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.005em}
+button,input,select{font:inherit}
+header{position:sticky;top:0;background:#0c0d12eF;backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);border-bottom:1px solid #ffffff0d;z-index:3}
+nav{max-width:1240px;margin:auto;padding:15px 22px;display:flex;align-items:center;gap:22px}
+.logo{font-size:21px;font-weight:900;letter-spacing:-.055em;white-space:nowrap}.logo b{color:var(--gold)}
+form{display:flex;flex:1;gap:9px;max-width:680px;margin-left:auto}
+input,select{min-width:0;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--text);outline:none;transition:border-color .2s,box-shadow .2s,background .2s}
+input{flex:1}input::placeholder{color:#777e8e}
+input:focus,select:focus{border-color:#c9a34e;box-shadow:0 0 0 3px #e8bd581c;background:#20232d}
+button{border:1px solid transparent;border-radius:12px;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#19150d;padding:10px 17px;font-weight:750;cursor:pointer;transition:transform .18s ease,filter .18s ease,box-shadow .18s ease,border-color .18s ease}
+button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px);box-shadow:0 7px 22px #e8bd5820}
+button:active:not(:disabled){transform:translateY(0) scale(.98)}
+button:focus-visible{outline:2px solid var(--gold-2);outline-offset:3px}
+button:disabled{opacity:.35;cursor:default;box-shadow:none}
+.secondary{background:var(--surface-2);color:var(--text);border-color:var(--line);box-shadow:none}
+main{max-width:1240px;margin:auto;padding:30px 22px 64px}
+.top{display:flex;flex-direction:column;align-items:stretch;gap:19px;margin-bottom:24px}
+.top h1{font-size:clamp(27px,4vw,36px);line-height:1.12;letter-spacing:-.045em;margin:0 0 6px;font-weight:780}
+#count{font-size:13px;color:var(--muted)}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:15px;background:linear-gradient(145deg,#171923eF,#12141beF);border:1px solid #ffffff12;border-radius:18px;box-shadow:0 12px 35px #0002}
+.filters select{width:100%;padding:11px 34px 11px 12px;min-height:45px;cursor:pointer}
+.filters button{min-height:45px}
+#applyFilters{grid-column:span 2}
+#reset{grid-column:span 2}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 17px}
+.movie{cursor:pointer;min-width:0;animation:riseIn .48s both;animation-delay:calc(min(var(--i,0),12)*35ms);transition:transform .25s ease}
+.poster{aspect-ratio:2/3;background:var(--surface-2);border-radius:13px;overflow:hidden;position:relative;box-shadow:0 8px 22px #0004;isolation:isolate}
+.poster:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#090a0f9c);opacity:.45;transition:opacity .25s}
+.poster img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .55s cubic-bezier(.2,.7,.2,1),filter .3s}
+.movie:hover{transform:translateY(-5px)}
+.movie:hover .poster img{transform:scale(1.055);filter:saturate(1.08)}
+.movie:hover .poster:after{opacity:.8}
+.rating{position:absolute;top:9px;left:9px;z-index:1;background:#101116d9;border:1px solid #ffffff20;backdrop-filter:blur(8px);padding:4px 8px;border-radius:8px;font-weight:800;font-size:12px;color:#f6d37e}
+.movie h3{font-size:14px;line-height:1.35;margin:10px 0 4px;font-weight:680;letter-spacing:-.01em}
+.muted{color:var(--muted);font-size:12px}
+.status{color:var(--muted);padding:14px 2px;min-height:27px}
+.pager{display:flex;justify-content:center;align-items:center;gap:15px;margin:34px 0 10px}
+.pager button{min-width:105px}
+.modal{display:none;position:fixed;inset:0;z-index:5;background:#05060bd9;backdrop-filter:blur(10px);overflow:auto;padding:18px;align-items:center;justify-content:center;animation:fadeIn .2s}
+.modal.show{display:flex}
+.panel{width:min(820px,100%);background:linear-gradient(145deg,#20232d,#14161e);border:1px solid #ffffff18;border-radius:22px;position:relative;padding:26px;box-shadow:var(--shadow);animation:panelIn .28s cubic-bezier(.2,.8,.2,1)}
+.close{position:absolute;right:13px;top:13px;background:#ffffff10;color:white;border:1px solid #ffffff15;padding:7px 12px}
+.detail{display:grid;grid-template-columns:190px 1fr;gap:25px}
+.detail img{width:100%;border-radius:13px;box-shadow:0 12px 30px #0005}
+.detail h2{margin:0 35px 8px 0;font-size:27px;line-height:1.15;letter-spacing:-.035em}
+.detail p{color:#d0d3dc;line-height:1.65}
+.qualities{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tag{border:1px solid #ffffff25;background:#ffffff08;padding:5px 9px;border-radius:8px;font-size:12px}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes panelIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(min-width:800px){.filters{grid-template-columns:repeat(4,minmax(0,1fr))}#applyFilters,#reset{grid-column:span 1}}
+@media(max-width:700px){nav{padding:12px 14px;gap:13px}.logo{font-size:18px}main{padding:24px 14px 50px}.filters{grid-template-columns:repeat(2,minmax(0,1fr));padding:11px;gap:8px}.filters select{font-size:13px;padding:10px 25px 10px 10px}.filters button{font-size:13px;padding:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:19px 12px}.detail{grid-template-columns:105px 1fr;gap:14px}.detail h2{font-size:21px}.panel{padding:18px}.movie h3{font-size:13px}}
+@media(max-width:390px){nav{gap:9px}.logo{font-size:16px}form{gap:6px}form input{padding:10px 9px;font-size:13px}form button{padding:9px 11px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head>
 <body>
 <header><nav><div class="logo">REEL<b>SCOUT</b></div><form id="searchForm"><input id="q" placeholder="Search movies…" autocomplete="off"><button>Search</button></form></nav></header>
@@ -112,7 +156,7 @@ function applyLanguageFilter(){
  visibleMovies=lang?movies.filter(m=>(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===lang)):movies.slice();
  $('count').textContent=total.toLocaleString()+' titles · '+visibleMovies.length+' shown on this page';
  $('status').textContent=visibleMovies.length?'':(movies.length?'No movies in this language on this page.':'No movies found.');
- $('grid').innerHTML=visibleMovies.map((m,i)=>`<article class="movie" data-i="${i}"><div class="poster"><img loading="lazy" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))} · ${esc(m.omdbLanguage||'Language unavailable')}</div></article>`).join('');
+ $('grid').innerHTML=visibleMovies.map((m,i)=>`<article class="movie" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))} · ${esc(m.omdbLanguage||'Language unavailable')}</div></article>`).join('');
  [...$('grid').children].forEach(el=>el.onclick=()=>details(visibleMovies[Number(el.dataset.i)]));
 }
 async function load(){
