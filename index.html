@@ -236,9 +236,9 @@ function renderSuggestions(items,people=[]){
  if(!entries.length){box.innerHTML='<div class="search-note">No suggestions found</div>';box.classList.add('open');return}
  box.innerHTML=entries.map((entry,i)=>{
   const p=entry.data,isPerson=entry.type==='person';
-  const img=isPerson?(p.profile_path?'https://image.tmdb.org/t/p/w92'+p.profile_path:'https://placehold.co/92x138/222/aaa?text=Person'):poster(p);
+  const img=isPerson?(p.profile_path?'https://image.tmdb.org/t/p/w92'+p.profile_path:'https://placehold.co/92x138/222/aaa?text=Person'):(p.poster_path?'https://image.tmdb.org/t/p/w92'+p.poster_path:poster(p));
   const title=isPerson?p.name:p.title;
-  const meta=isPerson?(p.known_for_department||'Actor / filmmaker')+' · '+(p.known_for||[]).join(', '):(p.year||'')+' · '+(p.genres||[]).slice(0,2).join(' · ');
+  const meta=isPerson?(p.known_for_department||'Actor / filmmaker')+' · '+(p.known_for||[]).join(', '):(p.year||'')+' · Movie';
   return '<button type="button" class="suggestion" role="option" aria-selected="false" data-suggest="'+i+'"><img src="'+esc(img)+'" alt=""><span><strong>'+esc(title)+'</strong><small>'+esc(isPerson?'PERSON · '+meta:meta)+'</small></span></button>';
  }).join('');
  box.classList.add('open');$('q').setAttribute('aria-expanded','true');
@@ -255,41 +255,16 @@ $('q').addEventListener('input',()=>{
  $('suggestions').innerHTML='<div class="search-note">Searching…</div>';$('suggestions').classList.add('open');
  const request=++suggestRequest;
  suggestTimer=setTimeout(async()=>{
-  const [movieResult,peopleResult]=await Promise.allSettled([
-   jsonp('list_movies',{query_term:value,limit:7,sort_by:'rating',order_by:'desc'}),
-   fetch('/api/people-search?q='+encodeURIComponent(value)).then(async r=>{const d=await r.json();if(!r.ok)throw new Error(d.error||'People search failed');return d;})
-  ]);
-  if(request!==suggestRequest)return;
-  renderSuggestions(movieResult.status==='fulfilled'?(movieResult.value.movies||[]):[],peopleResult.status==='fulfilled'?(peopleResult.value.people||[]):[]);
-  if(movieResult.status==='rejected'&&peopleResult.status==='rejected'){$('suggestions').innerHTML='<div class="search-note">Search unavailable. Please try again.</div>';}
- },260);
-});
-$('q').addEventListener('keydown',e=>{
- if(e.key==='Escape'){closeSuggestions();return}
- if(!suggestItems.length)return;
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-  e.preventDefault();suggestIndex=(suggestIndex+(e.key==='ArrowDown'?1:-1)+suggestItems.length)%suggestItems.length;
-  $('suggestions').querySelectorAll('.suggestion').forEach((b,i)=>{b.classList.toggle('active',i===suggestIndex);b.setAttribute('aria-selected',String(i===suggestIndex))});
- }else if(e.key==='Enter'&&suggestIndex>=0){e.preventDefault();const entry=suggestItems[suggestIndex];closeSuggestions();if(entry.type==='person')showFilmography(entry.data.name,false,entry.data.id);else{$('q').value=entry.data.title;jsonp('list_movies',{query_term:entry.data.title,limit:10,sort_by:'year',order_by:'desc'}).then(result=>{const list=result.movies||[];const match=list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase()&&(!entry.data.year||String(m.year)===String(entry.data.year)))||list.find(m=>String(m.title||'').toLowerCase()===String(entry.data.title||'').toLowerCase());if(match)details(match);else{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='This title is not currently available.';}}).catch(()=>{$('catalog').hidden=false;$('moviePage').hidden=true;$('status').textContent='Could not load this movie.';})}}
-});
-$('clearSearch').onclick=()=>{$('q').value='';$('clearSearch').hidden=true;closeSuggestions();$('q').focus();};
-document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))closeSuggestions()});
-window.addEventListener('scroll',()=> $('toTop').classList.toggle('show',window.scrollY>450),{passive:true});
-$('toTop').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
-function omdbById(imdbId){
- return new Promise((resolve)=>{
-  if(!imdbId){resolve('');return}
-  const cacheKey='reelscout_lang_'+imdbId;
-  const cached=localStorage.getItem(cacheKey);
-  if(cached!==null){resolve(cached);return}
-  const cb='omdb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
-  const script=document.createElement('script'),url=new URL('https://www.omdbapi.com/');
-  url.searchParams.set('i',imdbId);url.searchParams.set('apikey',OMDB_KEY);url.searchParams.set('callback',cb);
-  const timer=setTimeout(()=>{cleanup();resolve('')},9000);
-  function cleanup(){clearTimeout(timer);delete window[cb];script.remove()}
-  window[cb]=data=>{cleanup();const lang=data&&data.Response==='True'&&data.Language!=='N/A'?data.Language:'';try{localStorage.setItem(cacheKey,lang)}catch(e){}resolve(lang)};
-  script.onerror=()=>{cleanup();resolve('')};
-  script.src=url.toString();document.head.appendChild(script);
+  try{
+   const response=await fetch('/api/catalog-search?q='+encodeURIComponent(value),{headers:{'Accept':'application/json'}});
+   const data=await response.json();
+   if(request!==suggestRequest)return;
+   if(!response.ok)throw new Error(data.error||'Search unavailable');
+   renderSuggestions(data.movies||[],data.people||[]);
+  }catch(error){
+   if(request!==suggestRequest)return;
+   $('suggestions').innerHTML='<div class="search-note">Search unavailable. Please try again.</div>';
+  }
  });
 }
 async function enrichLanguages(list){
@@ -488,8 +463,9 @@ async function details(m,fromHistory=false){
    try{
     const imdb=String(x.imdb_code||m.imdb_code||'');
     const preferred=torrents.slice().sort((a,b)=>(Number(b.seeds)||0)-(Number(a.seeds)||0))[0];
-    const params=new URLSearchParams({languages:'en',query:[title,x.year||m.year,preferred?.quality,preferred?.type,'YIFY YTS'].filter(Boolean).join(' '),type:'movie',order_by:'download_count',order_direction:'desc'});
-    if(imdb)params.set('imdb_id',imdb);
+    const params=new URLSearchParams({languages:'en',type:'movie'});
+    if(imdb)params.set('imdb_id',imdb.replace(/^tt/i,'').replace(/^0+/,''));else params.set('query',String(title||'').toLowerCase());
+    if(x.year||m.year)params.set('year',String(x.year||m.year));
     let response=await fetch('/api/subtitles?'+params.toString()),data=await response.json();
     if(!response.ok)throw new Error(data.error||'Subtitle search failed.');
     let results=data.data||[];
