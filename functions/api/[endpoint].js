@@ -1,6 +1,32 @@
 export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
 
+  if (endpoint === "catalog-search") {
+    const incoming = new URL(request.url);
+    const q = (incoming.searchParams.get("q") || "").trim();
+    const key = env?.TMDB_API_KEY;
+    if (!key) return Response.json({ people: [], movies: [], error: "TMDB key is not configured." }, { status: 503 });
+    if (q.length < 2 || q.length > 100) return Response.json({ people: [], movies: [] }, { status: 400 });
+    try {
+      const url = new URL("https://api.themoviedb.org/3/search/multi");
+      url.search = new URLSearchParams({ api_key: key, query: q, include_adult: "false", page: "1" });
+      const upstream = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(5000) });
+      if (!upstream.ok) throw new Error("TMDB search failed");
+      const results = (await upstream.json()).results || [];
+      const people = results.filter(x => x.media_type === "person").slice(0, 5).map(p => ({
+        id:p.id, name:p.name, known_for_department:p.known_for_department, profile_path:p.profile_path,
+        known_for:(p.known_for||[]).slice(0,3).map(x=>x.title||x.name).filter(Boolean)
+      }));
+      const movies = results.filter(x => x.media_type === "movie").slice(0, 7).map(m => ({
+        id:m.id, title:m.title, year:(m.release_date||"").slice(0,4), poster_path:m.poster_path||null,
+        overview:m.overview||"", vote_average:m.vote_average||0, media_type:"movie"
+      }));
+      return Response.json({ people, movies }, { headers: { "Cache-Control": "public, max-age=120, s-maxage=300" } });
+    } catch (error) {
+      return Response.json({ people: [], movies: [], error: "Search service is temporarily unavailable." }, { status: 502 });
+    }
+  }
+
   if (endpoint === "people-search" || endpoint === "filmography") {
     const incoming = new URL(request.url);
     const name = (incoming.searchParams.get("name") || incoming.searchParams.get("q") || "").trim();
@@ -99,7 +125,7 @@ export async function onRequest({ request, params, env }) {
   const incoming = new URL(request.url);
   const bases = [
     "https://movies-api.accel.li/api/v2/",
-    "https://yts.pw/api/v2/",
+    "https://yts.mx/api/v2/",
     "https://yts.lt/api/v2/"
   ];
   let lastError = "The movie data provider is unavailable.";
@@ -109,7 +135,7 @@ export async function onRequest({ request, params, env }) {
       for (const [key, value] of incoming.searchParams) target.searchParams.set(key, value);
       const upstream = await fetch(target.toString(), {
         headers: { "Accept": "application/json", "User-Agent": "ReelScout/1.0" },
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(4500)
       });
       if (!upstream.ok) {
         lastError = "Movie provider returned HTTP " + upstream.status;
