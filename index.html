@@ -364,39 +364,42 @@ async function load(){
  }catch(e){$('status').textContent=e.message;$('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc(e.message)+'</div>'}
 }
 async function showFilmography(person,fromHistory=false){
- if(!fromHistory) navigateTo('#person/'+encodeURIComponent(person));
- $('moviePageContent').innerHTML='<div class="status">Loading filmography…</div>';
+ if(!fromHistory)navigateTo('#person/'+encodeURIComponent(person));
+ $('catalog').hidden=true;$('moviePage').hidden=false;
+ $('moviePageContent').innerHTML='<div class="status">Finding films by '+esc(person)+'…</div>';
  try{
-  const r=await fetch('/api/filmography?name='+encodeURIComponent(person));
-  if(!r.ok)throw new Error('Filmography is temporarily unavailable.');
-  const data=await r.json();if(!r.ok||data.error)throw new Error(data.error||'Filmography is temporarily unavailable.');const rows=(data.movies||[]).slice(0,40);
+  const response=await fetch('/api/filmography?name='+encodeURIComponent(person),{headers:{'Accept':'application/json'}});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Filmography service is unavailable.');
+  let rows=(data.movies||[]).slice(0,80);
+  if(!rows.length)throw new Error(data.message||'No verified credits were returned for this name. Try the full name.');
   let cursor=0;
-  async function enrichWorker(){
+  async function worker(){
    while(cursor<rows.length){
     const item=rows[cursor++];
     try{
-     const result=await jsonp('list_movies',{query_term:item.title,limit:1,sort_by:'year'});
-     const candidates=result.movies||[];
-     const match=candidates.find(m=>!item.year||String(m.year)===String(item.year))||candidates[0];
-     if(match)item.yts=match;
+     const result=await jsonp('list_movies',{query_term:item.title,limit:5,sort_by:'year',order_by:'desc'});
+     const list=result.movies||[];
+     item.yts=list.find(m=>String(m.title||'').toLowerCase()===String(item.title).toLowerCase()&&(!item.year||String(m.year)===String(item.year)))||
+       list.find(m=>String(m.title||'').toLowerCase()===String(item.title).toLowerCase())||list[0]||null;
     }catch(e){}
    }
   }
-  await Promise.all(Array.from({length:4},()=>enrichWorker()));
+  await Promise.all(Array.from({length:5},worker));
   const cards=rows.map((m,i)=>{
-   const y=m.yts||{},posterUrl=y.medium_cover_image||y.large_cover_image||'';
-   const rating=y.rating&&Number(y.rating)>0?Number(y.rating).toFixed(1):'';
-   const year=y.year||m.year||'';
-   const genres=(y.genres||[]).slice(0,2).join(' · ');
-   return '<article class="filmography-card" data-film-index="'+i+'">'+(posterUrl?'<img class="filmography-poster" loading="lazy" src="'+esc(posterUrl)+'" alt="'+esc(m.title)+' poster">':'<div class="filmography-poster"></div>')+'<div class="filmography-copy"><b>'+esc(y.title||m.title)+'</b><span>'+esc(year)+(m.role?' · '+esc(m.role):'')+'</span>'+(rating?'<span class="filmography-rating">★ '+rating+'/10</span>':'')+(genres?'<span>'+esc(genres)+'</span>':'')+'</div></article>';
+   const y=m.yts||{},img=y.medium_cover_image||y.large_cover_image||'';
+   return '<article class="filmography-card" data-film-index="'+i+'">'+(img?'<img class="filmography-poster" loading="lazy" src="'+esc(img)+'" alt="">':'<div class="filmography-poster filmography-placeholder">🎬</div>')+'<div class="filmography-copy"><b>'+esc(y.title||m.title)+'</b><span>'+esc(y.year||m.year||'Year unknown')+' · '+esc(m.role||'Film')+'</span>'+(y.rating?'<span class="filmography-rating">★ '+Number(y.rating).toFixed(1)+'/10</span>':'')+'</div></article>';
   }).join('');
-  $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="muted">'+rows.length+' titles</p><div class="filmography-grid">'+(cards||'<p class="muted">No filmography entries found.</p>')+'</div>';
+  $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(data.person||person)+'</h1><p class="muted">'+rows.length+' credited titles · Director and cast credits</p><div class="filmography-grid">'+cards+'</div>';
   document.querySelectorAll('[data-film-index]').forEach(card=>card.addEventListener('click',()=>{
    const item=rows[Number(card.dataset.filmIndex)];
-   if(item&&item.yts)details(item.yts);
-   else if(item&&item.url)window.open(item.url,'_blank','noopener');
+   if(item?.yts)details(item.yts);
+   else $('moviePageContent').insertAdjacentHTML('afterbegin','<p class="muted">This title is not currently available in the YTS catalogue.</p>');
   }));
- }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
+ }catch(error){
+  $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="status">'+esc(error.message)+'</p><button class="secondary" id="retryFilmography">Try again</button>';
+  $('retryFilmography').onclick=()=>showFilmography(person,true);
+ }
 }
 function omdbDetailsById(imdbId){
  return new Promise(resolve=>{
