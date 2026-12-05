@@ -1,5 +1,34 @@
 export async function onRequest({ request, params }) {
   const endpoint = String(params.endpoint || "");
+
+  if (endpoint === "filmography") {
+    const incoming = new URL(request.url);
+    const name = (incoming.searchParams.get("name") || "").trim();
+    if (!name || name.length > 100) return Response.json({ movies: [] }, { status: 400 });
+    try {
+      const searchUrl = new URL("https://www.wikidata.org/w/api.php");
+      searchUrl.search = new URLSearchParams({ action: "wbsearchentities", search: name, language: "en", format: "json", type: "item", limit: "5" });
+      const searchResponse = await fetch(searchUrl, { headers: { "Accept": "application/json", "User-Agent": "ReelScout/1.0" } });
+      if (!searchResponse.ok) throw new Error("Wikidata search unavailable");
+      const searchData = await searchResponse.json();
+      const person = (searchData.search || []).find(item => /human|actor|actress|film director/i.test(item.description || ""));
+      if (!person) return Response.json({ movies: [] }, { headers: { "Cache-Control": "public, max-age=3600" } });
+      const sparql = 'SELECT ?film ?filmLabel ?date ?role WHERE { { ?film wdt:P161 wd:' + person.id + ' . BIND("Cast" AS ?role) } UNION { ?film wdt:P57 wd:' + person.id + ' . BIND("Director" AS ?role) } OPTIONAL { ?film wdt:P577 ?date . } SERVICE wikibase:label { bd:serviceParam wikibase:language "en". } } ORDER BY DESC(?date) LIMIT 1000';
+      const queryUrl = "https://query.wikidata.org/sparql?query=" + encodeURIComponent(sparql) + "&format=json";
+      const queryResponse = await fetch(queryUrl, { headers: { "Accept": "application/sparql-results+json", "User-Agent": "ReelScout/1.0" } });
+      if (!queryResponse.ok) throw new Error("Filmography provider unavailable");
+      const queryData = await queryResponse.json();
+      const movies = (queryData.results?.bindings || []).map(row => ({
+        title: row.filmLabel?.value || "Untitled",
+        year: row.date?.value ? row.date.value.slice(0, 4) : "",
+        role: row.role?.value || "Film",
+        url: row.film?.value || ""
+      }));
+      return Response.json({ person: person.label, movies }, { headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400" } });
+    } catch (error) {
+      return Response.json({ movies: [], error: "Filmography is temporarily unavailable." }, { status: 502 });
+    }
+  }
   const allowed = new Set(["list_movies", "movie_details"]);
   if (!allowed.has(endpoint)) {
     return Response.json({ status: "error", status_message: "Unknown API endpoint" }, { status: 404 });
