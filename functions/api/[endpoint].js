@@ -92,7 +92,7 @@ export async function onRequest({ request, params, env }) {
     // Prefer the first embeddable YouTube result for the exact movie title/year.
     if (youtubeKey && title) {
       try {
-        const query = [title, /^\\d{4}$/.test(year) ? year : "", "official trailer"].filter(Boolean).join(" ");
+        const query = [title, /^\d{4}$/.test(year) ? year : "", "official trailer"].filter(Boolean).join(" ");
         const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
         searchUrl.search = new URLSearchParams({
           key: youtubeKey,
@@ -120,7 +120,7 @@ export async function onRequest({ request, params, env }) {
       try {
         const headers = { "Accept": "application/json" };
         let movieId = null;
-        if (/^tt\\d+$/.test(imdbId)) {
+        if (/^tt\d+$/.test(imdbId)) {
           const findUrl = new URL("https://api.themoviedb.org/3/find/" + encodeURIComponent(imdbId));
           findUrl.search = new URLSearchParams({ api_key:tmdbKey, external_source:"imdb_id" });
           const found = await fetch(findUrl, { headers, signal:AbortSignal.timeout(7000) });
@@ -128,7 +128,7 @@ export async function onRequest({ request, params, env }) {
         }
         if (!movieId && title) {
           const searchUrl = new URL("https://api.themoviedb.org/3/search/movie");
-          searchUrl.search = new URLSearchParams({ api_key:tmdbKey, query:title, year:/^\\d{4}$/.test(year)?year:"", include_adult:"false" });
+          searchUrl.search = new URLSearchParams({ api_key:tmdbKey, query:title, year:/^\d{4}$/.test(year)?year:"", include_adult:"false" });
           const searched = await fetch(searchUrl, { headers, signal:AbortSignal.timeout(7000) });
           if (searched.ok) movieId = (await searched.json()).results?.[0]?.id || null;
         }
