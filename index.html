@@ -406,7 +406,7 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
  #pagerControls .page-jump input{width:29px!important;padding:3px 1px!important;font-size:10px!important}
  #pagerControls .page-ellipsis{font-size:9px!important;padding:0!important}
 }
-</style></head>
+</style><style id="visibility-fix">[hidden]{display:none!important}</style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></nav></header>
 <section id="homePage" class="home-page"> <section class="discovery" id="discovery" aria-label="Featured films and discovery">
@@ -535,7 +535,7 @@ $('q').addEventListener('input',()=>{
  const request=++suggestRequest;
  suggestTimer=setTimeout(async()=>{
   try{
-   const response=await fetch('/api/catalog-search?q='+encodeURIComponent(value),{headers:{'Accept':'application/json'}});
+   const response=await fetch('/api/catalog-search?q='+encodeURIComponent(value),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(6000)});
    const data=await response.json();
    if(request!==suggestRequest)return;
    if(!response.ok)throw new Error(data.error||'Search unavailable');
@@ -699,7 +699,7 @@ async function load(){
   total=upstreamTotal;
   movies=clientFilter?matches.slice((page-1)*20,page*20):matches.slice(0,20);
   const previous=language;
-  if(previous)languagesFound.add(previous);
+  if(previous&&!([...languagesFound].some(l=>l.toLowerCase()===previous)))languagesFound.add(previous);
   const languages=[...languagesFound].sort((a,b)=>a.localeCompare(b));
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
   if(previous)$('language').value=previous;
@@ -733,7 +733,7 @@ async function showFilmography(person,fromHistory=false,personId=''){
  $('moviePageContent').innerHTML='<div class="status">Loading credits for '+esc(person)+'…</div>';
  try{
   const url=personId?'/api/filmography?id='+encodeURIComponent(personId):'/api/filmography?name='+encodeURIComponent(person);
-  const response=await fetch(url,{headers:{'Accept':'application/json'}});
+  const response=await fetch(url,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(18000)});
   const data=await response.json();
   if(requestId!==filmographyRequest)return;
   if(!response.ok)throw new Error(data.error||'TMDB filmography service is unavailable.');
