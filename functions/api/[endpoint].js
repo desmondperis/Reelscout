@@ -273,7 +273,7 @@ export async function onRequest({ request, params, env }) {
   }
   const requestedPage=Number(upstreamParams.get("page")||1);
   const cacheHeaders={"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"};
-  async function discoverLastPage(high) {
+  async function discoverLastPage(high,currentData) {
     let low=1,lastGood=null,lastPage=0,probes=0;
     while(low<=high&&probes<14) {
       const mid=Math.floor((low+high)/2);probes++;
@@ -294,22 +294,32 @@ export async function onRequest({ request, params, env }) {
     }
     const limit=Number(upstreamParams.get("limit")||20);
     const actualCount=(lastPage-1)*limit+lastGood.data.movies.length;
-    lastGood.data.movie_count=actualCount;
-    return Response.json({...lastGood,page_limit:lastPage,requested_page:requestedPage,effective_page:lastPage},{headers:cacheHeaders});
+    const beyond=requestedPage>lastPage;
+    const result= beyond ? lastGood : currentData;
+    result.data=result.data||{};
+    result.data.movies=(result.data.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
+    result.data.movie_count=actualCount;
+    result.data._page_limit=lastPage;
+    result.data._effective_page=beyond?lastPage:requestedPage;
+    return Response.json(result,{headers:cacheHeaders});
   }
   try {
     const data=await fetchPage(requestedPage);
     if(endpoint==="list_movies") {
       const valid=(data?.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
-      if(!valid.length&&requestedPage>1) return await discoverLastPage(requestedPage-1);
+      if(!valid.length&&requestedPage>1) return await discoverLastPage(requestedPage-1,data);
       data.data.movies=valid;
+      const reportedCount=Number(data.data.movie_count||0);
+      const reportedPages=Math.max(1,Math.ceil(reportedCount/Number(upstreamParams.get("limit")||20)));
+      // The provider's advertised count is inflated; verify the true end from page one.
+      if(requestedPage===1&&reportedPages>1) return await discoverLastPage(reportedPages-1,data);
     }
     return Response.json(data,{headers:cacheHeaders});
   } catch(error) {
     if(!error.outOfRange||endpoint!=="list_movies"||requestedPage<=1) {
       return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502});
     }
-    try { return await discoverLastPage(requestedPage-1); }
+    try { return await discoverLastPage(requestedPage-1,null); }
     catch { return Response.json({status:"error",status_message:"Could not verify the catalogue's last available page."},{status:502}); }
   }
 }
