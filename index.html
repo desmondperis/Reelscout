@@ -1113,7 +1113,7 @@ async function restoreRoute(){
   $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=false;
   if(requestId===routeRequest)await showFilmography(person,true,personId);
  }else if(hash.startsWith('#browse')||hash.startsWith('#search')){
-  restoreCatalogUrl();catalogueLoaded=false;showBrowse();load();
+  restoreCatalogUrl();catalogueLoaded=false;showBrowse();
  }else if(hash==='#watchlist'){
   showBrowse();watchlistMode=true;$('watchlistView').click();
  }else{
@@ -1184,12 +1184,13 @@ function saveCatalogState(){
 }
 function restoreCatalogUrl(){
  const raw=location.hash.includes('?')?location.hash.slice(location.hash.indexOf('?')+1):'';
- if(!raw)return false;
  const params=new URLSearchParams(raw);
  query=params.get('query')||'';$('q').value=query;$('clearSearch').hidden=!query;
  const p=Number(params.get('page')||1);page=Number.isFinite(p)&&p>0?Math.floor(p):1;
- for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])if(params.has(key)&&$(key))$(key).value=params.get(key);
- return true;
+ const defaults={quality:'',genre:'',minRating:'',year:'',decade:'',runtime:'',ageRating:'',language:'',sort:'date_added',order:'desc'};
+ for(const [key,value] of Object.entries(defaults))$(key).value=params.has(key)?params.get(key):value;
+ watchlistMode=false;catalogueMaxPage=0;
+ try{localStorage.removeItem('reelscout_catalog_state');}catch(e){}
 }
 $('searchForm').addEventListener('submit',()=>saveCatalogState());
 $('applyFilters').addEventListener('click',()=>saveCatalogState());
