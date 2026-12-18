@@ -1121,7 +1121,7 @@ async function restoreRoute(){
  }
 }
 window.addEventListener('popstate',()=>restoreRoute());
-$('searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(suggestTimer);suggestRequest++;closeSuggestions();query=$('q').value.trim();page=1;history.pushState({reelscout:true},'',catalogUrl());catalogueLoaded=false;showBrowse();load();window.scrollTo({top:0,behavior:'smooth'});};
+$('searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(suggestTimer);suggestRequest++;closeSuggestions();query=$('q').value.trim();page=1;history.pushState({reelscout:true},'',catalogUrl());catalogueLoaded=false;showBrowse();window.scrollTo({top:0,behavior:'smooth'});};
 $('filtersToggle').addEventListener('click',()=>{
  const expanded=$('filtersToggle').getAttribute('aria-expanded')==='true';
  $('filtersToggle').setAttribute('aria-expanded',String(!expanded));
