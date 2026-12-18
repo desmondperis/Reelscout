@@ -421,7 +421,7 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
   <button type="button" class="filters-toggle icon-action" id="filtersToggle" aria-label="Show filters" title="Show filters" aria-expanded="false" aria-controls="filtersPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16"></path><circle cx="9" cy="7" r="2"></circle><circle cx="15" cy="17" r="2"></circle></svg></button>
   <div class="filters" id="filtersPanel" hidden>
   <select id="quality"><option value="">All qualities</option><option>480p</option><option>720p</option><option>1080p</option><option>1080p.x265</option><option>2160p</option><option>3D</option></select>
-  <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option>Science Fiction</option><option>Thriller</option><option>War</option></select>
+  <select id="genre"><option value="">All genres</option><option>Action</option><option>Adventure</option><option>Animation</option><option>Comedy</option><option>Crime</option><option>Documentary</option><option>Drama</option><option>Family</option><option>Fantasy</option><option>Horror</option><option>Mystery</option><option>Romance</option><option value="Sci-Fi">Science Fiction</option><option>Thriller</option><option>War</option></select>
   <select id="minRating" aria-label="Minimum IMDb rating"><option value="">Any rating</option><option value="5">5+ rating</option><option value="6">6+ rating</option><option value="7">7+ rating</option><option value="8">8+ rating</option><option value="9">9+ rating</option></select>
   <select id="year" aria-label="Release year"><option value="">All years</option></select>
   <select id="decade" aria-label="Release decade"><option value="">Any decade</option><option value="2020">2020s</option><option value="2010">2010s</option><option value="2000">2000s</option><option value="1990">1990s</option><option value="1980">1980s</option><option value="1970">1970s</option><option value="1960">1960s</option><option value="1950">1950s</option></select>
@@ -726,6 +726,7 @@ async function load(){
  }
 }
 async function showFilmography(person,fromHistory=false,personId=''){
+ detailRequest++;
  const requestId=++filmographyRequest;
  if(!fromHistory)navigateTo('#person/'+(personId?String(personId)+'/':'')+encodeURIComponent(person));
  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
@@ -776,6 +777,7 @@ function omdbDetailsById(imdbId){
 }
 function fact(label,value){return value&&value!=='N/A'?'<div class="movie-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></div>':''}
 async function details(m,fromHistory=false){
+ filmographyRequest++;
  const requestId=++detailRequest;
  if(!fromHistory && m?.id) navigateTo('#movie/'+encodeURIComponent(m.id));
  window.currentMovie=m;
@@ -903,8 +905,8 @@ async function details(m,fromHistory=false){
 }
 
 let catalogueLoaded=false;
-function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});}
-function showBrowse(){ $('homePage').hidden=true;$('catalog').hidden=false;$('moviePage').hidden=true;$('navHome').classList.remove('active');$('navBrowse').classList.add('active');$('searchForm').hidden=false;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
+function showHome(){detailRequest++;filmographyRequest++;$('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});}
+function showBrowse(){detailRequest++;filmographyRequest++;$('homePage').hidden=true;$('catalog').hidden=false;$('moviePage').hidden=true;$('navHome').classList.remove('active');$('navBrowse').classList.add('active');$('searchForm').hidden=false;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
 $('navHome').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#home'},'','#home');showHome();};
 $('navBrowse').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#browse'},'','#browse');showBrowse();};
 $('homeLogo').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#home'},'','#home');showHome();};
