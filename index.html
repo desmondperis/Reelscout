@@ -964,7 +964,7 @@ async function details(m,fromHistory=false){
   const similar=$('similarSection'),similarGrid=$('similarMovies');
   if(similar)similar.hidden=false;
   if(similarGrid)similarGrid.innerHTML='<div class="muted">Finding films similar to this one…</div>';
-  const similarParams=new URLSearchParams({imdb_id:x.imdb_code||m.imdb_code||'',title:title,year:String(x.year||m.year||'')});
+  const similarParams=new URLSearchParams({imdb_id:x.imdb_code||m.imdb_code||'',title:title,year:String(x.year||m.year||''),genres:(x.genres||m.genres||[]).join(',')});
   fetch('/api/similar-movies?'+similarParams.toString(),{headers:{'Accept':'application/json'}})
    .then(response=>response.ok?response.json():Promise.reject(new Error('Similar movies lookup failed')))
    .then(data=>{
