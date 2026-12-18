@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111116"><title>ReelScout</title>
+<meta name="theme-color" content="#0c0d12"><title>ReelScout</title>
+<link rel="icon" type="image/svg+xml" href="/reelscout-mark.svg"><link rel="manifest" href="/site.webmanifest"><link rel="apple-touch-icon" href="/reelscout-mark.svg">
 <!-- OpenSubtitles server secret configured -->
 <style>
 :root{color-scheme:dark;--bg:#0c0d12;--surface:#14161e;--surface-2:#1b1e28;--muted:#9298a8;--text:#f5f6fa;--gold:#e8bd58;--gold-2:#f4d58b;--line:#292d39;--shadow:0 18px 50px #0006}
@@ -538,9 +539,12 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
 .download-summary .summary-plot.expanded{-webkit-line-clamp:unset!important;overflow:visible!important}
 .download-summary .summary-more{display:inline-block;margin-top:3px;padding:0;border:0;background:transparent;color:var(--gold-2);font-size:12px;font-weight:700;cursor:pointer}
 .download-summary .summary-more:hover{text-decoration:underline}
+.logo{display:flex;align-items:center;flex:0 0 auto}.logo img{display:block;width:156px;height:auto;max-width:100%}
+@media(max-width:700px){header nav .logo img{width:clamp(112px,28vw,146px)}}
+@media(max-width:390px){header nav .logo img{width:clamp(104px,27vw,124px)}}
 </style></head>
 <body>
-<header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div></nav></header>
+<header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home"><img src="/reelscout-logo.svg" alt="ReelScout" width="156" height="34"></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div></nav></header>
 <section id="homePage" class="home-page"> <section class="discovery" id="discovery" aria-label="Featured films and discovery">
   <div class="discovery-hero" id="featuredMovie"><div class="featured-copy"><span class="eyebrow">FEATURED DISCOVERY</span><h2>Find your next favourite</h2><p>Explore films, discover hidden gems and build your watchlist.</p><button type="button" id="surpriseMe" class="featured-cta">Surprise me <span>↗</span></button></div></div>
   <div class="quick-browse"><button type="button" class="quick-chip active" data-browse="trending">Trending</button><button type="button" class="quick-chip" data-browse="top">Top rated</button><button type="button" class="quick-chip" data-browse="gems">Hidden gems</button><button type="button" class="quick-chip" data-browse="recent">Recently added</button><button type="button" class="quick-chip" data-browse="classics">Classics</button></div>
