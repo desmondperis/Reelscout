@@ -272,36 +272,44 @@ export async function onRequest({ request, params, env }) {
     }
   }
   const requestedPage=Number(upstreamParams.get("page")||1);
-  try {
-    const data=await fetchPage(requestedPage);
-    return Response.json(data,{headers:{"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"}});
-  } catch(error) {
-    if(!error.outOfRange||endpoint!=="list_movies"||requestedPage<=1) {
-      return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502});
-    }
-    // Discover the real last reachable page from the providers; don't assume a fixed catalogue size.
-    let low=1,high=requestedPage-1,lastGood=null,lastPage=1,probes=0;
+  const cacheHeaders={"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"};
+  async function discoverLastPage(high) {
+    let low=1,lastGood=null,lastPage=0,probes=0;
     while(low<=high&&probes<14) {
       const mid=Math.floor((low+high)/2);probes++;
       try {
         const candidate=await fetchPage(mid);
-        if(Array.isArray(candidate?.data?.movies)&&candidate.data.movies.length) {
-          lastGood=candidate;lastPage=mid;low=mid+1;
-        } else high=mid-1;
+        const valid=(candidate?.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
+        if(valid.length) { lastGood=candidate;lastGood.data.movies=valid;lastPage=mid;low=mid+1; }
+        else high=mid-1;
       } catch(probeError) {
         if(probeError.outOfRange) high=mid-1;
-        else return Response.json({status:"error",status_message:"Could not verify the catalogue's last available page."},{status:502});
+        else throw probeError;
       }
     }
     if(!lastGood) {
-      try { lastGood=await fetchPage(1);lastPage=1; }
-      catch { return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502}); }
+      lastGood=await fetchPage(1);
+      lastGood.data.movies=(lastGood.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
+      lastPage=1;
     }
-    return Response.json({
-      ...lastGood,
-      page_limit:lastPage,
-      requested_page:requestedPage,
-      effective_page:lastPage
-    },{headers:{"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"}});
+    const limit=Number(upstreamParams.get("limit")||20);
+    const actualCount=(lastPage-1)*limit+lastGood.data.movies.length;
+    lastGood.data.movie_count=actualCount;
+    return Response.json({...lastGood,page_limit:lastPage,requested_page:requestedPage,effective_page:lastPage},{headers:cacheHeaders});
+  }
+  try {
+    const data=await fetchPage(requestedPage);
+    if(endpoint==="list_movies") {
+      const valid=(data?.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
+      if(!valid.length&&requestedPage>1) return await discoverLastPage(requestedPage-1);
+      data.data.movies=valid;
+    }
+    return Response.json(data,{headers:cacheHeaders});
+  } catch(error) {
+    if(!error.outOfRange||endpoint!=="list_movies"||requestedPage<=1) {
+      return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502});
+    }
+    try { return await discoverLastPage(requestedPage-1); }
+    catch { return Response.json({status:"error",status_message:"Could not verify the catalogue's last available page."},{status:502}); }
   }
 }
