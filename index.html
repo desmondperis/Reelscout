@@ -164,6 +164,9 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
  .page-jump input{width:31px!important;padding:3px 1px!important;font-size:10px!important}
  .page-ellipsis{font-size:9px}
 }
+.search-clear{z-index:5;right:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:flex;align-items:center;justify-content:center;padding:0!important;line-height:1;border-radius:50%;cursor:pointer;pointer-events:auto}
+.search-clear[hidden]{display:none!important}
+.search-clear:hover{transform:translateY(-50%);background:#ffffff12}
 </style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
@@ -495,7 +498,7 @@ async function jsonp(endpoint,params={}){
 
 function closeSuggestions(){const box=$('suggestions');box.classList.remove('open');$('q').setAttribute('aria-expanded','false');suggestIndex=-1}
 function renderSuggestions(items,people=[]){
- const entries=[...people.map(p=>({type:'person',data:p})),...items.map(m=>({type:'movie',data:m}))].slice(0,10);
+ const entries=[...items.map(m=>({type:'movie',data:m})),...people.map(p=>({type:'person',data:p}))].slice(0,10);
  suggestItems=entries;suggestIndex=-1;
  const box=$('suggestions');
  if(!entries.length){box.innerHTML='<div class="search-note">No suggestions found</div>';box.classList.add('open');return}
@@ -531,6 +534,12 @@ $('q').addEventListener('input',()=>{
    $('suggestions').innerHTML='<div class="search-note">Search unavailable. Please try again.</div>';
   }
  },220);
+});
+$('clearSearch').addEventListener('click',()=>{
+ clearTimeout(suggestTimer);suggestRequest++;
+ $('q').value='';query='';page=1;
+ $('clearSearch').hidden=true;closeSuggestions();
+ $('q').focus();load();
 });
 async function enrichLanguages(list){
  list.forEach(item=>{ item.omdbLanguage=item.language||''; });
@@ -620,7 +629,7 @@ function applyLanguageFilter(){
  $('count').textContent=(watchlistMode?list.length:total.toLocaleString())+' titles · '+visibleMovies.length+' shown';
  $('status').textContent=visibleMovies.length?'':'No movies match these filters. Try changing your filters or clearing the watchlist.';
  $('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';
- $('grid').innerHTML=peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('')+visibleMovies.map(cardMarkup).join('');
+ $('grid').innerHTML=visibleMovies.map(cardMarkup).join('')+peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('');
  [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>{const open=()=>details(visibleMovies[Number(el.dataset.i)]);el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
  [...$('grid').querySelectorAll('[data-save]')].forEach(el=>el.onclick=e=>{e.stopPropagation();toggleWatchlist(visibleMovies[Number(el.dataset.save)])});
