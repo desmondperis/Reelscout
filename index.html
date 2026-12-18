@@ -671,7 +671,7 @@ $('clearSearch').addEventListener('click',()=>{
  $('q').focus();saveCatalogState();load();
 });
 async function enrichLanguages(list){
- list.forEach(item=>{ item.omdbLanguage=item.language||''; });
+ list.forEach(item=>{ item.omdbLanguage=String(item.language||'').trim().toLowerCase(); });
 }
 function omdbRatedById(imdbId){
  return new Promise(resolve=>{
@@ -906,11 +906,8 @@ async function load(){
   }
   total=upstreamTotal;
   movies=clientFilter?matches.slice((page-1)*20,page*20):matches.slice(0,20);
-  const previous=language;
-  if(previous&&!([...languagesFound].some(l=>l.toLowerCase()===previous)))languagesFound.add(previous);
-  const languages=[...languagesFound].sort((a,b)=>a.localeCompare(b));
-  $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
-  if(previous)$('language').value=previous;
+  // Keep the complete curated language list populated at all times.
+  // Do not replace it with languages found only in the currently loaded page.
   renderPagination();
   peopleResults=[];tmdbSearchResults=[];
   catalogueLoaded=true;
