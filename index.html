@@ -771,7 +771,7 @@ function applyLanguageFilter(){
  const item=tmdbSearchResults[Number(el.dataset.tmdbSearchIndex)];if(!item||el.dataset.busy==='1')return;
  const heading=el.querySelector('h3'),original=heading.textContent;
  el.dataset.busy='1';el.style.pointerEvents='none';heading.textContent='Checking catalogue…';
- const params=new URLSearchParams({query_term:item.title,limit:'50',page:'1',sort_by:'year',order_by:'desc'});
+ const params=new URLSearchParams({query_term:item.title,limit:'50',page:'1',sort_by:'year',order_by:'desc',...(item.year?{year:String(item.year)}:{})});
  try{
   const response=await fetch('/api/list_movies?'+params.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(7000)});
   if(!response.ok)throw new Error('Catalogue unavailable');
@@ -779,9 +779,7 @@ function applyLanguageFilter(){
   if(payload.status!=='ok')throw new Error(payload.status_message||'Catalogue unavailable');
   const found=(payload.data?.movies||[]).filter(isValidMovie);
   const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
-  const exact=found.find(m=>norm(m.title)===norm(item.title)&&(!item.year||String(m.year)===String(item.year)));
-  const sameTitle=found.find(m=>norm(m.title)===norm(item.title));
-  const match=exact||sameTitle;
+  const match=found.find(m=>norm(m.title)===norm(item.title)&&(!item.year||String(m.year)===String(item.year)));
   if(match){details(match);return;}
   heading.textContent='Not in ReelScout catalogue';
   heading.title='This TMDB title does not currently have a matching YTS release.';
@@ -901,9 +899,10 @@ async function showFilmography(person,fromHistory=false,personId=''){
    const item=rows[Number(card.dataset.creditIndex)];
    card.style.opacity='.55';
    try{
-    const result=await jsonp('list_movies',{query_term:item.title,limit:8,sort_by:'year',order_by:'desc'});
-    const candidates=result.movies||[];
-    const match=candidates.find(m=>String(m.title||'').toLowerCase()===String(item.title||'').toLowerCase()&&(!item.year||String(m.year)===String(item.year)))||candidates.find(m=>String(m.title||'').toLowerCase()===String(item.title||'').toLowerCase());
+    const result=await jsonp('list_movies',{query_term:item.title,year:item.year||'',limit:50,page:1,sort_by:'year',order_by:'desc'});
+    const candidates=(result.movies||[]).filter(isValidMovie);
+    const norm=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    const match=candidates.find(m=>norm(m.title)===norm(item.title)&&(!item.year||String(m.year)===String(item.year)));
     if(match)details(match);else card.style.opacity='1';
    }catch(e){card.style.opacity='1'}
   }));
