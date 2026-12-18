@@ -961,12 +961,19 @@ async function details(m,fromHistory=false){
    summaryMore.textContent=expanded?'Show less':'… Read more';
    summaryMore.setAttribute('aria-expanded',String(expanded));
   });
-  const related=(movies||[]).filter(item=>String(item.id)!==String(x.id)&&(item.genres||[]).some(g=>(x.genres||[]).includes(g))).slice(0,6);
-  const similar=$('similarSection');
-  if(related.length){
-   $('similarMovies').innerHTML=related.map((item,i)=>'<article class="filmography-card" data-similar="'+i+'"><img class="filmography-poster" loading="lazy" decoding="async" src="'+esc(poster(item))+'" alt="'+esc(item.title)+' poster"><div class="filmography-copy"><b>'+esc(item.title)+'</b><span>★ '+Number(item.rating||0).toFixed(1)+' · '+esc(item.year||'')+'</span></div></article>').join('');
-   $('similarMovies').querySelectorAll('[data-similar]').forEach(el=>el.onclick=()=>details(related[Number(el.dataset.similar)]));
-  }else if(similar){similar.hidden=true;}
+  const similar=$('similarSection'),similarGrid=$('similarMovies');
+  if(similar)similar.hidden=false;
+  if(similarGrid)similarGrid.innerHTML='<div class="muted">Finding films similar to this one…</div>';
+  const similarParams=new URLSearchParams({imdb_id:x.imdb_code||m.imdb_code||'',title:title,year:String(x.year||m.year||'')});
+  fetch('/api/similar-movies?'+similarParams.toString(),{headers:{'Accept':'application/json'}})
+   .then(response=>response.ok?response.json():Promise.reject(new Error('Similar movies lookup failed')))
+   .then(data=>{
+    if(!similarGrid||!similarGrid.isConnected||window.currentMovie!==m)return;
+    const recommendations=Array.isArray(data.movies)?data.movies:[];
+    if(!recommendations.length){similar.hidden=true;return;}
+    similarGrid.innerHTML=recommendations.map(item=>'<a class="filmography-card" href="'+esc(item.url)+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><img class="filmography-poster" loading="lazy" decoding="async" src="https://image.tmdb.org/t/p/w342'+esc(item.poster_path)+'" alt="'+esc(item.title)+' poster"><div class="filmography-copy"><b>'+esc(item.title)+'</b><span>★ '+Number(item.vote_average||0).toFixed(1)+' · '+esc(item.year||'')+'</span></div></a>').join('');
+   })
+   .catch(()=>{if(similarGrid&&similarGrid.isConnected&&window.currentMovie===m)similar.hidden=true;});
   if(!trailer){
    const container=$('trailerContainer');
    fetch('/api/movie-trailer?imdb_id='+encodeURIComponent(x.imdb_code||m.imdb_code||'')+'&title='+encodeURIComponent(title)+'&year='+encodeURIComponent(x.year||m.year||''),{headers:{'Accept':'application/json'}})
