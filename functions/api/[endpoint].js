@@ -208,29 +208,29 @@ export async function onRequest({ request, params, env }) {
   }
 
   const incoming = new URL(request.url);
-  const params = new URLSearchParams();
+  const upstreamParams = new URLSearchParams();
   if (endpoint === "list_movies") {
     const limit = Number.parseInt(incoming.searchParams.get("limit") || "20",10);
     const page = Number.parseInt(incoming.searchParams.get("page") || "1",10);
     const rating = Number.parseFloat(incoming.searchParams.get("minimum_rating") || "0");
     const year = Number.parseInt(incoming.searchParams.get("year") || "0",10);
-    params.set("limit",String(Number.isFinite(limit)?Math.min(50,Math.max(1,limit)):20));
-    params.set("page",String(Number.isFinite(page)?Math.min(10000,Math.max(1,page)):1));
-    if (["title","year","rating","peers","seeds","download_count","like_count","date_added"].includes(incoming.searchParams.get("sort_by"))) params.set("sort_by",incoming.searchParams.get("sort_by"));
-    params.set("order_by",incoming.searchParams.get("order_by")==="asc"?"asc":"desc");
-    if (["720p","1080p","2160p","3D"].includes(incoming.searchParams.get("quality"))) params.set("quality",incoming.searchParams.get("quality"));
+    upstreamParams.set("limit",String(Number.isFinite(limit)?Math.min(50,Math.max(1,limit)):20));
+    upstreamParams.set("page",String(Number.isFinite(page)?Math.min(10000,Math.max(1,page)):1));
+    if (["title","year","rating","peers","seeds","download_count","like_count","date_added"].includes(incoming.searchParams.get("sort_by"))) upstreamParams.set("sort_by",incoming.searchParams.get("sort_by"));
+    upstreamParams.set("order_by",incoming.searchParams.get("order_by")==="asc"?"asc":"desc");
+    if (["720p","1080p","2160p","3D"].includes(incoming.searchParams.get("quality"))) upstreamParams.set("quality",incoming.searchParams.get("quality"));
     const genre=incoming.searchParams.get("genre")||"";
-    if (/^[a-z -]{2,30}$/i.test(genre)) params.set("genre",genre);
-    if (Number.isFinite(rating)&&rating>=0&&rating<=9.9&&incoming.searchParams.has("minimum_rating")) params.set("minimum_rating",String(rating));
-    if (Number.isFinite(year)&&year>=1900&&year<=new Date().getFullYear()+2&&incoming.searchParams.has("year")) params.set("year",String(year));
+    if (/^[a-z -]{2,30}$/i.test(genre)) upstreamParams.set("genre",genre);
+    if (Number.isFinite(rating)&&rating>=0&&rating<=9.9&&incoming.searchParams.has("minimum_rating")) upstreamParams.set("minimum_rating",String(rating));
+    if (Number.isFinite(year)&&year>=1900&&year<=new Date().getFullYear()+2&&incoming.searchParams.has("year")) upstreamParams.set("year",String(year));
     const query=(incoming.searchParams.get("query_term")||"").trim().slice(0,100);
-    if(query)params.set("query_term",query);
-    if(incoming.searchParams.get("with_rt_ratings")==="true")params.set("with_rt_ratings","true");
+    if(query)upstreamParams.set("query_term",query);
+    if(incoming.searchParams.get("with_rt_ratings")==="true")upstreamParams.set("with_rt_ratings","true");
   } else {
     const movieId=Number.parseInt(incoming.searchParams.get("movie_id")||"",10);
     if(!Number.isSafeInteger(movieId)||movieId<=0) return Response.json({status:"error",status_message:"A valid movie ID is required."},{status:400});
-    params.set("movie_id",String(movieId));
-    for(const flag of ["with_images","with_cast"])if(incoming.searchParams.get(flag)==="true")params.set(flag,"true");
+    upstreamParams.set("movie_id",String(movieId));
+    for(const flag of ["with_images","with_cast"])if(incoming.searchParams.get(flag)==="true")upstreamParams.set(flag,"true");
   }
   const bases = [
     "https://movies-api.accel.li/api/v2/",
@@ -241,7 +241,7 @@ export async function onRequest({ request, params, env }) {
   const controllers=bases.map(()=>new AbortController());
   const attempts = bases.map(async (base,index) => {
     const target = new URL(endpoint + ".json", base);
-    for (const [key, value] of params) target.searchParams.set(key, value);
+    for (const [key, value] of upstreamParams) target.searchParams.set(key, value);
     const upstream = await fetch(target.toString(), {
       headers: { "Accept": "application/json", "User-Agent": "ReelScout/1.0" },
       signal: AbortSignal.any([controllers[index].signal,AbortSignal.timeout(4500)])
