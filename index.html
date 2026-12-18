@@ -717,6 +717,25 @@ for(let y=new Date().getFullYear();y>=1900;y--){
  option.value=String(y); option.textContent=String(y);
  yearSelect.appendChild(option);
 }
+
+// YTS supplies ISO 639-1 language codes (for example "en", "hi", "ja").
+// Populate the filter up front so it is usable before any movie metadata loads.
+const languageOptions=[
+ ['en','English'],['hi','Hindi'],['ta','Tamil'],['te','Telugu'],['ml','Malayalam'],
+ ['kn','Kannada'],['bn','Bengali'],['mr','Marathi'],['pa','Punjabi'],['ur','Urdu'],
+ ['ar','Arabic'],['zh','Chinese'],['ja','Japanese'],['ko','Korean'],['fr','French'],
+ ['de','German'],['es','Spanish'],['it','Italian'],['pt','Portuguese'],['ru','Russian'],
+ ['tr','Turkish'],['nl','Dutch'],['sv','Swedish'],['da','Danish'],['no','Norwegian'],
+ ['fi','Finnish'],['pl','Polish'],['cs','Czech'],['el','Greek'],['he','Hebrew'],
+ ['th','Thai'],['vi','Vietnamese'],['id','Indonesian'],['ms','Malay'],['fa','Persian'],
+ ['uk','Ukrainian'],['ro','Romanian'],['hu','Hungarian'],['hr','Croatian'],['sr','Serbian']
+];
+const languageSelect=$('language');
+for(const [code,name] of languageOptions){
+ const option=document.createElement('option');
+ option.value=code;option.textContent=name;
+ languageSelect.appendChild(option);
+}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
 function getWatchlist(){try{return JSON.parse(localStorage.getItem('reelscout_watchlist')||'[]')}catch(e){return []}}
