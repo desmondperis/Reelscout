@@ -238,25 +238,70 @@ export async function onRequest({ request, params, env }) {
     "https://yts.lt/api/v2/",
     "https://yts.am/api/v2/"
   ];
-  const controllers=bases.map(()=>new AbortController());
-  const attempts = bases.map(async (base,index) => {
-    const target = new URL(endpoint + ".json", base);
-    for (const [key, value] of upstreamParams) target.searchParams.set(key, value);
-    const upstream = await fetch(target.toString(), {
-      headers: { "Accept": "application/json", "User-Agent": "ReelScout/1.0" },
-      signal: AbortSignal.any([controllers[index].signal,AbortSignal.timeout(4500)])
+  const headers = { "Accept":"application/json", "User-Agent":"ReelScout/1.0" };
+  async function fetchPage(pageNumber) {
+    const params = new URLSearchParams(upstreamParams);
+    params.set("page",String(pageNumber));
+    const attempts = bases.map(async base => {
+      const target = new URL(endpoint + ".json",base);
+      for (const [key,value] of params) target.searchParams.set(key,value);
+      const response = await fetch(target.toString(),{headers,signal:AbortSignal.timeout(4500)});
+      if (!response.ok) {
+        const error = new Error("HTTP "+response.status);
+        error.status=response.status;
+        throw error;
+      }
+      const data=await response.json();
+      if(!data||data.status!=="ok") {
+        const error=new Error(data?.status_message||"Invalid movie response");
+        error.status=400;
+        throw error;
+      }
+      return data;
     });
-    if (!upstream.ok) throw new Error("HTTP " + upstream.status);
-    const data = await upstream.json();
-    if (!data || data.status !== "ok") throw new Error(data?.status_message || "Invalid movie response");
-    return data;
-  });
+    try { return await Promise.any(attempts); }
+    catch(error) {
+      const reasons=error.errors||[];
+      const outOfRange=reasons.length===bases.length&&reasons.every(e=>[400,404,422].includes(e.status));
+      if(outOfRange) {
+        const boundary=new Error("Requested page is beyond the catalogue provider's available range.");
+        boundary.outOfRange=true;
+        throw boundary;
+      }
+      throw error;
+    }
+  }
+  const requestedPage=Number(upstreamParams.get("page")||1);
   try {
-    const data = await Promise.any(attempts);
-    controllers.forEach(controller=>controller.abort());
-    return Response.json(data, { headers: { "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=3600" } });
-  } catch (error) {
-    controllers.forEach(controller=>controller.abort());
-    return Response.json({ status:"error", status_message:"Movie providers are temporarily unavailable." }, { status:502 });
+    const data=await fetchPage(requestedPage);
+    return Response.json(data,{headers:{"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"}});
+  } catch(error) {
+    if(!error.outOfRange||endpoint!=="list_movies"||requestedPage<=1) {
+      return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502});
+    }
+    // Discover the real last reachable page from the providers; don't assume a fixed catalogue size.
+    let low=1,high=requestedPage-1,lastGood=null,lastPage=1,probes=0;
+    while(low<=high&&probes<14) {
+      const mid=Math.floor((low+high)/2);probes++;
+      try {
+        const candidate=await fetchPage(mid);
+        if(Array.isArray(candidate?.data?.movies)&&candidate.data.movies.length) {
+          lastGood=candidate;lastPage=mid;low=mid+1;
+        } else high=mid-1;
+      } catch(probeError) {
+        if(probeError.outOfRange) high=mid-1;
+        else return Response.json({status:"error",status_message:"Could not verify the catalogue's last available page."},{status:502});
+      }
+    }
+    if(!lastGood) {
+      try { lastGood=await fetchPage(1);lastPage=1; }
+      catch { return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502}); }
+    }
+    return Response.json({
+      ...lastGood,
+      page_limit:lastPage,
+      requested_page:requestedPage,
+      effective_page:lastPage
+    },{headers:{"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"}});
   }
 }
