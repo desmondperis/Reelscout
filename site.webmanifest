@@ -1,0 +1,9 @@
+{
+ "name":"ReelScout",
+ "short_name":"ReelScout",
+ "start_url":"/#home",
+ "display":"standalone",
+ "background_color":"#0c0d12",
+ "theme_color":"#0c0d12",
+ "icons":[{"src":"/reelscout-mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
