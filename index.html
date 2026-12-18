@@ -459,7 +459,7 @@ const API_BASES=[
  'https://yts.pw/api/v2/'
 ];
 const OMDB_KEY='a46ea09b';
-let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[];
+let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0;
 const $=x=>document.getElementById(x);
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0;
 async function jsonp(endpoint,params={}){ 
@@ -642,7 +642,7 @@ function renderActiveFilters(){
  $('activeFilters').querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{$(b.dataset.clearFilter).value='';page=1;load()});
 }
 async function load(){
- catalogueLoaded=true;
+ const requestId=++catalogueRequest;
  $('status').textContent='Loading movies…';$('grid').innerHTML=Array.from({length:8},()=>'<div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>').join('');
  $('heading').textContent=query?'Search results':'Discover something great';
  watchlistMode=false;$('watchlistView').classList.remove('saved');$('watchlistView').setAttribute('aria-label','Show watchlist');
@@ -662,12 +662,14 @@ async function load(){
   const maxScanPages=clientFilter?Math.min(25,Math.max(page,1)*4):1;
   while(matches.length<(clientFilter?targetCount:20)&&upstreamPage<=(clientFilter?maxScanPages:page)){
    const result=await jsonp('list_movies',{...base,page:upstreamPage});
+   if(requestId!==catalogueRequest)return;
    const batch=result.movies||[];
    upstreamTotal=Number(result.movie_count||0);
    if(!batch.length)break;
    $('status').textContent=clientFilter?'Finding matching titles…':'Preparing movie posters…';
    if(language)await enrichLanguages(batch);
    if(age)await enrichAgeRatings(batch);
+   if(requestId!==catalogueRequest)return;
    for(const item of batch)for(const name of languageNames([item]))languagesFound.add(name);
    const filtered=batch.filter(m=>{
     const languageMatch=!language||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===language);
@@ -688,7 +690,7 @@ async function load(){
   if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
   renderPagination();
   peopleResults=[];
-  peopleResults=[];
+  catalogueLoaded=true;
   if(query){
    fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(3500)})
     .then(r=>r.ok?r.json():null).then(data=>{if(data&&query===$('q').value.trim()){peopleResults=data.people||[];applyLanguageFilter();}})
@@ -698,16 +700,19 @@ async function load(){
   updateDiscovery();
   if(clientFilter&&movies.length<20&&hasMore)$('status').textContent='Showing available matches. More results may require a broader filter.';
  }catch(e){
+  if(requestId!==catalogueRequest)return;
+  catalogueLoaded=false;
   $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
-  $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'</div>';
+  $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'<br><button type="button" class="secondary" id="retryCatalogue" style="margin-top:12px">Retry</button></div>';
+  $('retryCatalogue').onclick=()=>load();
   // Restore usable pagination after a temporary catalogue/API failure.
   $('prev').disabled=page<=1;
   $('next').disabled=total>0?page*20>=total:false;
  }
 }
 async function showFilmography(person,fromHistory=false,personId=''){
- if(!fromHistory)navigateTo('#person/'+encodeURIComponent(person));
- $('catalog').hidden=true;$('moviePage').hidden=false;
+ if(!fromHistory)navigateTo('#person/'+(personId?String(personId)+'/':'')+encodeURIComponent(person));
+ $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
  $('moviePageContent').innerHTML='<div class="status">Loading credits for '+esc(person)+'…</div>';
  try{
   const url=personId?'/api/filmography?id='+encodeURIComponent(personId):'/api/filmography?name='+encodeURIComponent(person);
@@ -878,7 +883,7 @@ async function details(m,fromHistory=false){
 }
 
 let catalogueLoaded=false;
-function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
+function showHome(){ $('homePage').hidden=false;$('catalog').hidden=true;$('moviePage').hidden=true;$('navHome').classList.add('active');$('navBrowse').classList.remove('active');$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});}
 function showBrowse(){ $('homePage').hidden=true;$('catalog').hidden=false;$('moviePage').hidden=true;$('navHome').classList.remove('active');$('navBrowse').classList.add('active');$('searchForm').hidden=false;window.scrollTo({top:0,behavior:'smooth'});if(!catalogueLoaded)load();}
 $('navHome').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#home'},'','#home');showHome();};
 $('navBrowse').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,hash:'#browse'},'','#browse');showBrowse();};
@@ -886,7 +891,7 @@ $('homeLogo').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,h
 // Browser-native navigation: each movie/person is a real history entry.
 function navigateTo(hash){history.pushState({reelscout:true,hash},'',hash);window.scrollTo({top:0,behavior:'smooth'});}
 async function restoreRoute(){
- const hash=decodeURIComponent(location.hash||'');
+ const hash=location.hash||'';
  if(hash.startsWith('#movie/')){
   const id=hash.slice(7);
   $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
@@ -898,15 +903,16 @@ async function restoreRoute(){
    await details(movie,true);
   }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
  }else if(hash.startsWith('#person/')){
-  const person=decodeURIComponent(location.hash.slice(8));
-  $('catalog').hidden=true;$('moviePage').hidden=false;
-  await showFilmography(person,true);
+  const parts=hash.slice(8).split('/');
+  const personId=parts.length>1&&/^\\d+$/.test(parts[0])?parts.shift():'';
+  const person=decodeURIComponent(parts.join('/'));
+  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
+  await showFilmography(person,true,personId);
  }else{
   if(hash==='#browse'||hash==='#search'){showBrowse();}else{showHome();}
  }
 }
 window.addEventListener('popstate',()=>restoreRoute());
-window.addEventListener('hashchange',()=>{if(location.hash)restoreRoute()});
 $('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;if(!$('moviePage').hidden){history.pushState({reelscout:true,hash:'#search'},'','#search');$('moviePage').hidden=true;$('catalog').hidden=false;}load();window.scrollTo({top:0,behavior:'smooth'});};
 $('filtersToggle').addEventListener('click',()=>{
  const expanded=$('filtersToggle').getAttribute('aria-expanded')==='true';
@@ -941,7 +947,7 @@ function goToPage(target){
  const pages=Math.max(1,Math.ceil(total/20));
  const nextPage=Math.max(1,Math.min(pages,Math.floor(Number(target))));
  if(!Number.isFinite(nextPage)||nextPage===page)return;
- page=nextPage;load();
+ page=nextPage;saveCatalogState();load();
 }
 $('prev').onclick=()=>goToPage(page-1);
 $('next').onclick=()=>goToPage(page+1);
