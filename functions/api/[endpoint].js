@@ -275,7 +275,8 @@ export async function onRequest({ request, params, env }) {
   const cacheHeaders={"Cache-Control":"public,max-age=300,s-maxage=900,stale-while-revalidate=3600"};
   async function discoverLastPage(high,currentData) {
     let low=1,lastGood=null,lastPage=0,probes=0;
-    while(low<=high&&probes<14) {
+    // Bound the discovery work so it cannot hold up the normal catalogue response indefinitely.
+    while(low<=high&&probes<10) {
       const mid=Math.floor((low+high)/2);probes++;
       try {
         const candidate=await fetchPage(mid);
@@ -287,21 +288,31 @@ export async function onRequest({ request, params, env }) {
         else throw probeError;
       }
     }
-    if(!lastGood) {
-      lastGood=await fetchPage(1);
-      lastGood.data.movies=(lastGood.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
-      lastPage=1;
-    }
+    if(!lastGood) throw new Error("Could not verify a populated catalogue page.");
     const limit=Number(upstreamParams.get("limit")||20);
     const actualCount=(lastPage-1)*limit+lastGood.data.movies.length;
     const beyond=requestedPage>lastPage;
-    const result= beyond ? lastGood : currentData;
+    const result=beyond?lastGood:currentData;
     result.data=result.data||{};
     result.data.movies=(result.data.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
     result.data.movie_count=actualCount;
-    result.data._page_limit=lastPage;
-    result.data._effective_page=beyond?lastPage:requestedPage;
-    return Response.json(result,{headers:cacheHeaders});
+    return Response.json({...result,page_limit:lastPage,effective_page:beyond?lastPage:requestedPage},{headers:cacheHeaders});
+  }
+  try {
+    const data=await fetchPage(requestedPage);
+    if(endpoint==="list_movies") {
+      const valid=(data?.data?.movies||[]).filter(m=>m&&typeof m.title==="string"&&m.title.trim()&&Number(m.id)>0);
+      data.data.movies=valid;
+      // Normal browsing must remain fast. Discover the exact boundary only when a page is empty.
+      if(!valid.length&&requestedPage>1) return await discoverLastPage(requestedPage-1,data);
+    }
+    return Response.json(data,{headers:cacheHeaders});
+  } catch(error) {
+    if(!error.outOfRange||endpoint!=="list_movies"||requestedPage<=1) {
+      return Response.json({status:"error",status_message:"Movie providers are temporarily unavailable."},{status:502});
+    }
+    try { return await discoverLastPage(requestedPage-1,null); }
+    catch { return Response.json({status:"error",status_message:"Could not verify the catalogue's last available page."},{status:502}); }
   }
   try {
     const data=await fetchPage(requestedPage);
