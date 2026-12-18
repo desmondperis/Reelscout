@@ -514,6 +514,23 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
  header nav #searchForm>.icon-action{flex:0 0 40px;width:40px;height:40px}
  header nav .main-nav{order:3;flex:1 0 100%;width:100%;margin:0;gap:20px}
 }
+</style>
+<style id="pagination-rebuild">
+#pagerControls{display:flex!important;align-items:center!important;justify-content:center!important;flex-wrap:wrap!important;gap:8px 12px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;overflow:visible!important;margin:22px auto 16px!important;padding:8px 4px!important}
+#pagerControls .page-numbers{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 240px!important;min-width:0!important;gap:clamp(5px,1.6vw,14px)!important}
+#pagerControls .page-numbers button{min-width:36px!important;min-height:40px!important;padding:7px 9px!important;font-size:14px!important}
+#pagerControls>button{min-width:62px!important;min-height:40px!important;padding:8px 10px!important;font-size:13px!important}
+#pagerControls .page-jump{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;flex:0 0 auto!important;font-size:13px!important}
+#pagerControls .page-jump input{width:58px!important;min-height:38px!important;padding:6px!important;text-align:center!important}
+#pagerControls button:disabled{opacity:.38!important;cursor:not-allowed!important}
+@media(max-width:600px){
+ #pagerControls{gap:8px 7px!important;padding:8px 2px!important}
+ #pagerControls .page-numbers{order:0;flex:1 0 100%!important;justify-content:space-evenly!important;gap:3px!important}
+ #pagerControls>#prev{order:1}
+ #pagerControls>#next{order:2}
+ #pagerControls .page-jump{order:3;flex:1 0 100%!important;margin-top:3px}
+ #pagerControls .page-numbers button{min-width:34px!important;min-height:40px!important;padding:6px 7px!important}
+}
 </style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div></nav></header>
@@ -568,7 +585,7 @@ let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmograp
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
  if(endpoint==='list_movies')qs.set('catalogue_revision','3');
- const cacheKey='reelscout_api_v3_'+endpoint+'_'+qs.toString();
+ const cacheKey='reelscout_api_v4_'+endpoint+'_'+qs.toString();
  let cached=null;
  if(endpoint==='list_movies'){
   try{
@@ -823,7 +840,8 @@ async function load(){
   $('status').textContent=e.name==='TimeoutError'?'The movie service is taking too long. Please try again.':(e.message||'Could not load movies.');
   $('grid').innerHTML='<div style="grid-column:1/-1;color:#aaa;font-size:13px">'+esc($('status').textContent)+'<br><button type="button" class="secondary" id="retryCatalogue" style="margin-top:12px">Retry</button></div>';
   $('retryCatalogue').onclick=()=>load();
-  // Restore usable pagination after a temporary catalogue/API failure.
+  // Keep the pagination UI mounted even when the provider is temporarily unavailable.
+  renderPagination();
   $('prev').disabled=page<=1;
   $('next').disabled=total>0?page*20>=total:false;
  }
