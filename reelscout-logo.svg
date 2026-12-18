@@ -1,12 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 112" role="img" aria-labelledby="title desc">
-<title id="title">ReelScout</title><desc id="desc">Gold cinematic R mark beside the ReelScout wordmark.</desc>
-<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8df9a"/><stop offset=".52" stop-color="#e8bd58"/><stop offset="1" stop-color="#b9822d"/></linearGradient></defs>
-<g transform="translate(7 7)">
- <path d="M12 8h72a12 12 0 0 1 12 12v66a12 12 0 0 1-12 12H12A12 12 0 0 1 0 86V20A12 12 0 0 1 12 8Z" fill="#151720" stroke="url(#gold)" stroke-width="4"/>
- <path d="M20 18h16v12H20zm40 0h16v12H60zM20 76h16v12H20zm40 0h16v12H60z" fill="url(#gold)"/>
- <path d="M27 78V27h24c17 0 26 8 26 22 0 10-5 17-14 20l17 9H59L44 61h-4v17Zm13-29h11c8 0 12-3 12-9s-4-9-12-9H40Z" fill="url(#gold)"/>
- <path d="m49 41 19 11-19 11Z" fill="#151720" opacity=".9"/>
-</g>
-<text x="120" y="76" fill="#f5f6fa" font-family="Arial,Helvetica,sans-serif" font-size="59" font-weight="900" letter-spacing="-3.6">REEL</text>
-<text x="260" y="76" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="59" font-weight="900" letter-spacing="-3.6">SCOUT</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2172 724" role="img" aria-labelledby="t d">
+<title id="t">ReelScout — Discover · Explore · Watch</title><desc id="d">The original ReelScout gold film-strip R, vertical divider and white-and-gold wordmark with tagline.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe68c"/><stop offset=".48" stop-color="#f4bd35"/><stop offset="1" stop-color="#b97516"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0a8" stop-opacity=".45"/><stop offset=".5" stop-color="#e7a72a" stop-opacity="0"/><stop offset="1" stop-color="#9b5a12" stop-opacity=".35"/></linearGradient>
+ <mask id="rCut"><rect width="2172" height="724" fill="white"/>
+  <g fill="black">
+   <rect x="294" y="206" width="37" height="36" rx="8"/><rect x="282" y="270" width="37" height="36" rx="8"/><rect x="270" y="337" width="37" height="36" rx="8"/><rect x="258" y="405" width="37" height="36" rx="8"/>
+   <path d="M405 224 Q405 208 425 220 L508 269 Q526 280 508 292 L425 342 Q405 354 405 335Z"/>
+  </g>
+ </mask>
+</defs>
+<rect width="2172" height="724" fill="#080a10"/>
+<path d="M278 181H490Q604 181 604 283Q604 361 516 375L597 502H451L375 378H315V502H218Z" fill="url(#gold)" mask="url(#rCut)"/>
+<path d="M278 181H490Q604 181 604 283Q604 361 516 375L597 502H451L375 378H315V502H218Z" fill="url(#shine)" opacity=".55"/>
+<path d="M645 177V505" stroke="#aeb0b7" stroke-opacity=".38" stroke-width="3"/>
+<text x="704" y="381" fill="#f6f6f5" font-family="Arial,Helvetica,sans-serif" font-size="232" font-weight="800" letter-spacing="-8">REEL</text>
+<text x="1213" y="381" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="232" font-weight="800" letter-spacing="-8">SCOUT</text>
+<text x="739" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">DISCOVER</text>
+<circle cx="1114" cy="442" r="9" fill="url(#gold)"/>
+<text x="1181" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">EXPLORE</text>
+<circle cx="1520" cy="442" r="9" fill="url(#gold)"/>
+<text x="1590" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">WATCH</text>
 </svg>
