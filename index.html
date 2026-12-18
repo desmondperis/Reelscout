@@ -503,7 +503,7 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 </section>
 <script>
 const OMDB_KEY='a46ea09b';
-let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0;
+let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0,catalogueMaxPage=0;
 const $=x=>document.getElementById(x);
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
 async function jsonp(endpoint,params={}){ 
@@ -524,7 +524,9 @@ async function jsonp(endpoint,params={}){
   if(endpoint==='list_movies'){
    try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:payload.data||{}}))}catch(e){}
   }
-  return payload.data||{};
+  const result=payload.data||{};
+  if(endpoint==='list_movies'&&payload.page_limit){result._page_limit=Number(payload.page_limit);result._effective_page=Number(payload.effective_page||payload.page_limit);}
+  return result;
  }catch(error){
   if(endpoint==='list_movies'&&cached?.data)return cached.data;
   throw error;
@@ -701,6 +703,7 @@ async function load(){
   while(matches.length<(clientFilter?targetCount:20)&&upstreamPage<=(clientFilter?maxScanPages:page)){
    const result=await jsonp('list_movies',{...base,page:upstreamPage});
    if(requestId!==catalogueRequest)return;
+   if(result._page_limit){catalogueMaxPage=result._page_limit;page=result._effective_page||catalogueMaxPage;saveCatalogState();}
    const batch=result.movies||[];
    upstreamTotal=Number(result.movie_count||0);
    if(!batch.length)break;
@@ -975,7 +978,7 @@ $('filtersToggle').addEventListener('click',()=>{
 $('applyFilters').onclick=()=>{page=1;load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;saveCatalogState();load()};
 function renderPagination(){
- const pages=Math.max(1,Math.ceil(total/20));
+ const pages=Math.max(1,Math.min(Math.ceil(total/20),catalogueMaxPage||Infinity));
  const current=Math.min(Math.max(1,page),pages);
  $('prev').disabled=current<=1;$('next').disabled=current>=pages;
  $('page').textContent='Page '+current+' of '+pages;
@@ -995,7 +998,7 @@ function renderPagination(){
  $('pageNumbers').querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>goToPage(Number(b.dataset.page)));
 }
 function goToPage(target){
- const pages=Math.max(1,Math.ceil(total/20));
+ const pages=Math.max(1,Math.min(Math.ceil(total/20),catalogueMaxPage||Infinity));
  const nextPage=Math.max(1,Math.min(pages,Math.floor(Number(target))));
  if(!Number.isFinite(nextPage)||nextPage===page)return;
  page=nextPage;saveCatalogState();load();
@@ -1008,12 +1011,13 @@ $('pageJump').addEventListener('keydown',e=>{if(e.key==='Enter')$('goPage').clic
 try{
  const saved=JSON.parse(localStorage.getItem('reelscout_catalog_state')||'null');
  if(saved){
+  if(Number(saved.maxPage)>0)catalogueMaxPage=Number(saved.maxPage);
   for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])if(saved[key]!=null&&$(key))$(key).value=saved[key];
   if(saved.query){$('q').value=saved.query;query=saved.query;$('clearSearch').hidden=false;}
   if(saved.page)page=saved.page;
  }
 }catch(e){}
-function saveCatalogState(){try{const state={query,page};for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
+function saveCatalogState(){try{const state={query,page,maxPage:catalogueMaxPage};for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
 $('searchForm').addEventListener('submit',()=>saveCatalogState());
 $('applyFilters').addEventListener('click',()=>saveCatalogState());
 $('prev').addEventListener('click',()=>saveCatalogState());
