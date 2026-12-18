@@ -497,9 +497,26 @@ header>#searchForm[hidden]{display:none!important}
  header>#searchForm input{min-height:44px;font-size:14px}
  header>#searchForm>.icon-action{flex-basis:44px;width:44px;height:44px}
 }
+</style><style id="header-search-layout">
+header nav{display:flex;align-items:center;gap:clamp(12px,2vw,24px);flex-wrap:nowrap}
+header nav .logo{flex:0 0 auto}
+header nav #searchForm{display:flex;flex:1 1 360px;min-width:120px;max-width:620px;margin:0;gap:8px;align-items:center}
+header nav #searchForm .search-wrap{flex:1 1 auto;min-width:0}
+header nav #searchForm input{width:100%;min-width:0;min-height:42px}
+header nav #searchForm>.icon-action{flex:0 0 42px;width:42px;height:42px}
+header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
+#homePage>#searchForm{display:none!important}
+@media(max-width:700px){
+ header nav{display:flex;flex-wrap:wrap;gap:10px 12px}
+ header nav .logo{order:1}
+ header nav #searchForm{order:2;flex:1 1 0;min-width:0;width:auto;max-width:none}
+ header nav #searchForm input{min-height:40px;font-size:13px}
+ header nav #searchForm>.icon-action{flex:0 0 40px;width:40px;height:40px}
+ header nav .main-nav{order:3;flex:1 0 100%;width:100%;margin:0;gap:20px}
+}
 </style></head>
 <body>
-<header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div></nav><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></header>
+<header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div></nav></header>
 <section id="homePage" class="home-page"> <section class="discovery" id="discovery" aria-label="Featured films and discovery">
   <div class="discovery-hero" id="featuredMovie"><div class="featured-copy"><span class="eyebrow">FEATURED DISCOVERY</span><h2>Find your next favourite</h2><p>Explore films, discover hidden gems and build your watchlist.</p><button type="button" id="surpriseMe" class="featured-cta">Surprise me <span>↗</span></button></div></div>
   <div class="quick-browse"><button type="button" class="quick-chip active" data-browse="trending">Trending</button><button type="button" class="quick-chip" data-browse="top">Top rated</button><button type="button" class="quick-chip" data-browse="gems">Hidden gems</button><button type="button" class="quick-chip" data-browse="recent">Recently added</button><button type="button" class="quick-chip" data-browse="classics">Classics</button></div>
@@ -546,6 +563,7 @@ header>#searchForm[hidden]{display:none!important}
 const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0,catalogueMaxPage=0,homeMovies=[],homeRequest=0;
 const $=x=>document.getElementById(x);
+const isValidMovie=m=>!!m&&typeof m.title==='string'&&m.title.trim()!==''&&m.title.trim().toLowerCase()!=='null'&&m.title.trim().toLowerCase()!=='undefined'&&Number.isFinite(Number(m.id))&&Number(m.id)>0;
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
@@ -579,7 +597,7 @@ async function jsonp(endpoint,params={}){
 
 function closeSuggestions(){const box=$('suggestions');box.classList.remove('open');$('q').setAttribute('aria-expanded','false');suggestIndex=-1}
 function renderSuggestions(items,people=[]){
- const entries=[...items.map(m=>({type:'movie',data:m})),...people.map(p=>({type:'person',data:p}))].slice(0,10);
+ const entries=[...items.filter(isValidMovie).map(m=>({type:'movie',data:m})),...people.map(p=>({type:'person',data:p}))].slice(0,10);
  suggestItems=entries;suggestIndex=-1;
  const box=$('suggestions');
  if(!entries.length){box.innerHTML='<div class="search-note">No suggestions found</div>';box.classList.add('open');return}
@@ -677,13 +695,13 @@ function updateWatchlistCount(){$('watchlistCount').textContent=getWatchlist().l
 function isSaved(m){return getWatchlist().some(x=>String(x.id)===String(m.id))}
 function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
 let watchlistMode=false;
-function cardMarkup(m,i){return `<article class="movie" role="button" tabindex="0" aria-label="View ${esc(m.title)}" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
+function cardMarkup(m,i){if(!isValidMovie(m))return '';return `<article class="movie" role="button" tabindex="0" aria-label="View ${esc(m.title)}" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
 async function loadHomeDiscovery(){
  const requestId=++homeRequest;
  try{
   const data=await jsonp('list_movies',{limit:50,page:1,sort_by:'date_added',order_by:'desc',with_rt_ratings:true});
   if(requestId!==homeRequest||$('homePage').hidden)return;
-  const batch=Array.isArray(data.movies)?data.movies:[];
+  const batch=Array.isArray(data.movies)?data.movies.filter(isValidMovie):[];
   if(!batch.length)return;
   homeMovies=batch;
   updateDiscovery(homeMovies);
@@ -692,7 +710,7 @@ async function loadHomeDiscovery(){
  }
 }
 function updateDiscovery(source=movies){
- const list=source.slice();
+ const list=source.filter(isValidMovie);
  if(!list.length)return;
  const featured=[...list].sort((a,b)=>Number(b.rating||0)-Number(a.rating||0))[0];
  const hero=$('featuredMovie');
@@ -715,7 +733,7 @@ function renderShelf(mode,list=homeMovies.length?homeMovies:movies){
  $('discoveryShelf').querySelectorAll('[data-shelf]').forEach(el=>el.onclick=()=>{const m=sorted[Number(el.dataset.shelf)];details(m)});
 }
 function applyLanguageFilter(){
- let list=watchlistMode?getWatchlist():movies;
+ let list=(watchlistMode?getWatchlist():movies).filter(isValidMovie);
  const decade=$('decade')?.value||'',runtime=$('runtime')?.value||'';
  if(decade)list=list.filter(m=>Number(m.year)>=Number(decade)&&Number(m.year)<Number(decade)+10);
  if(runtime)list=list.filter(m=>runtime==='short'?Number(m.runtime)>0&&Number(m.runtime)<90:runtime==='standard'?Number(m.runtime)>=90&&Number(m.runtime)<=120:Number(m.runtime)>120);
@@ -758,7 +776,7 @@ async function load(){
    const result=await jsonp('list_movies',{...base,page:upstreamPage});
    if(requestId!==catalogueRequest)return;
    if(result._page_limit){catalogueMaxPage=result._page_limit;page=result._effective_page||catalogueMaxPage;saveCatalogState();}
-   const batch=result.movies||[];
+   const batch=(Array.isArray(result.movies)?result.movies:[]).filter(isValidMovie);
    upstreamTotal=Number(result.movie_count||0);
    if(!batch.length)break;
    $('status').textContent=clientFilter?'Finding matching titles…':'Preparing movie posters…';
