@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 112" role="img" aria-labelledby="title desc">
+<title id="title">ReelScout</title><desc id="desc">Gold cinematic R mark beside the ReelScout wordmark.</desc>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f8df9a"/><stop offset=".52" stop-color="#e8bd58"/><stop offset="1" stop-color="#b9822d"/></linearGradient></defs>
+<g transform="translate(7 7)">
+ <path d="M12 8h72a12 12 0 0 1 12 12v66a12 12 0 0 1-12 12H12A12 12 0 0 1 0 86V20A12 12 0 0 1 12 8Z" fill="#151720" stroke="url(#gold)" stroke-width="4"/>
+ <path d="M20 18h16v12H20zm40 0h16v12H60zM20 76h16v12H20zm40 0h16v12H60z" fill="url(#gold)"/>
+ <path d="M27 78V27h24c17 0 26 8 26 22 0 10-5 17-14 20l17 9H59L44 61h-4v17Zm13-29h11c8 0 12-3 12-9s-4-9-12-9H40Z" fill="url(#gold)"/>
+ <path d="m49 41 19 11-19 11Z" fill="#151720" opacity=".9"/>
+</g>
+<text x="120" y="76" fill="#f5f6fa" font-family="Arial,Helvetica,sans-serif" font-size="59" font-weight="900" letter-spacing="-3.6">REEL</text>
+<text x="260" y="76" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="59" font-weight="900" letter-spacing="-3.6">SCOUT</text>
+</svg>
