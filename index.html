@@ -585,7 +585,7 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
 </section>
 <script>
 const OMDB_KEY='a46ea09b';
-let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0,catalogueMaxPage=0,homeMovies=[],homeRequest=0;
+let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],tmdbSearchResults=[],catalogueRequest=0,catalogueMaxPage=0,homeMovies=[],homeRequest=0;
 const $=x=>document.getElementById(x);
 const isValidMovie=m=>!!m&&typeof m.title==='string'&&m.title.trim()!==''&&m.title.trim().toLowerCase()!=='null'&&m.title.trim().toLowerCase()!=='undefined'&&Number.isFinite(Number(m.id))&&Number(m.id)>0;
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
@@ -764,10 +764,20 @@ function applyLanguageFilter(){
  if(runtime)list=list.filter(m=>runtime==='short'?Number(m.runtime)>0&&Number(m.runtime)<90:runtime==='standard'?Number(m.runtime)>=90&&Number(m.runtime)<=120:Number(m.runtime)>120);
  visibleMovies=list;
  $('count').textContent=(watchlistMode?list.length:total.toLocaleString())+' titles · '+visibleMovies.length+' shown';
- $('status').textContent=visibleMovies.length?'':'No movies match these filters. Try changing your filters or clearing the watchlist.';
+ $('status').textContent=visibleMovies.length||tmdbSearchResults.length?'':(query?'No movie matches found. Try another title or check the spelling.':'No movies match these filters. Try changing your filters or clearing the watchlist.');
  $('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';
- $('grid').innerHTML=visibleMovies.map(cardMarkup).join('')+peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('');
- [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
+ $('grid').innerHTML=visibleMovies.map(cardMarkup).join('')+tmdbSearchResults.map((m,i)=>'<article class="movie tmdb-search-result" data-tmdb-search-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(m.poster_path?'https://image.tmdb.org/t/p/w342'+esc(m.poster_path):'https://placehold.co/300x450/222/aaa?text=No+Poster')+'" alt="'+esc(m.title)+' poster"></div><h3>'+esc(m.title)+' ('+esc(m.year||'—')+')</h3><div class="muted">TMDB match · ★ '+Number(m.vote_average||0).toFixed(1)+'</div></article>').join('')+peopleResults.map((p,i)=>'<article class="movie person-result" data-person-index="'+i+'"><div class="poster"><img loading="lazy" decoding="async" src="'+(p.profile_path?'https://image.tmdb.org/t/p/w342'+esc(p.profile_path):'https://placehold.co/300x450/222/aaa?text=Person')+'" alt=""></div><h3>'+esc(p.name)+'</h3><div class="muted">'+esc(p.known_for_department||'Actor / filmmaker')+' · Person</div></article>').join('');
+ [...$('grid').querySelectorAll('[data-tmdb-search-index]')].forEach(el=>el.onclick=async()=>{
+ const item=tmdbSearchResults[Number(el.dataset.tmdbSearchIndex)];if(!item)return;
+ const heading=el.querySelector('h3'),original=heading.textContent;heading.textContent='Finding in ReelScout…';el.style.pointerEvents='none';
+ try{
+  const result=await jsonp('list_movies',{query_term:item.title,limit:50,page:1,sort_by:'year',order_by:'desc'});
+  const found=(result.movies||[]).filter(isValidMovie),norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const match=found.find(m=>norm(m.title)===norm(item.title)&&(!item.year||String(m.year)===String(item.year)))||found.find(m=>norm(m.title)===norm(item.title));
+  if(match)details(match);else{heading.textContent='Not available in ReelScout';setTimeout(()=>{if(heading.isConnected){heading.textContent=original;el.style.pointerEvents='';}},2200);}
+ }catch(error){heading.textContent='Could not load title';setTimeout(()=>{if(heading.isConnected){heading.textContent=original;el.style.pointerEvents='';}},2200);}
+});
+[...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>{const open=()=>details(visibleMovies[Number(el.dataset.i)]);el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
  [...$('grid').querySelectorAll('[data-save]')].forEach(el=>el.onclick=e=>{e.stopPropagation();toggleWatchlist(visibleMovies[Number(el.dataset.save)])});
  renderActiveFilters();updateWatchlistCount();
@@ -831,11 +841,11 @@ async function load(){
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
   if(previous)$('language').value=previous;
   renderPagination();
-  peopleResults=[];
+  peopleResults=[];tmdbSearchResults=[];
   catalogueLoaded=true;
   if(query){
-   fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(5000)})
-    .then(r=>r.ok?r.json():null).then(data=>{if(requestId===catalogueRequest&&data&&query===$('q').value.trim()){peopleResults=data.people||[];applyLanguageFilter();}})
+   fetch('/api/catalog-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(7000)})
+    .then(r=>r.ok?r.json():null).then(data=>{if(requestId===catalogueRequest&&data&&query===$('q').value.trim()){peopleResults=data.people||[];tmdbSearchResults=(data.movies||[]).filter(item=>!movies.some(m=>String(m.title||'').toLowerCase()===String(item.title||'').toLowerCase()&&(!item.year||String(m.year)===String(item.year))));applyLanguageFilter();}})
     .catch(()=>{});
   }
   applyLanguageFilter();
