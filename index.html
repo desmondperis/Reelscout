@@ -406,7 +406,57 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
  #pagerControls .page-jump input{width:29px!important;padding:3px 1px!important;font-size:10px!important}
  #pagerControls .page-ellipsis{font-size:9px!important;padding:0!important}
 }
-</style><style id="visibility-fix">[hidden]{display:none!important}</style></head>
+</style><style id="visibility-fix">[hidden]{display:none!important}
+/* Responsive, thumb-friendly pagination */
+.pager{
+ display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+ justify-content:center!important;gap:8px!important;width:100%!important;
+ max-width:100%!important;box-sizing:border-box!important;
+ margin:24px auto 16px!important;padding:8px 6px!important;
+ overflow:visible!important;white-space:normal!important
+}
+.pager>button{
+ flex:0 0 auto!important;min-width:68px!important;min-height:38px!important;
+ padding:8px 10px!important;font-size:13px!important;line-height:1.2!important;
+ border:1px solid var(--line)!important;border-radius:9px!important;
+ background:#ffffff08!important
+}
+.page-numbers{
+ display:flex!important;flex:0 1 auto!important;min-width:0!important;
+ flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;
+ gap:5px!important
+}
+.page-numbers button{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ min-width:32px!important;min-height:36px!important;padding:6px 8px!important;
+ font-size:14px!important;line-height:1!important;border-radius:8px!important
+}
+.page-ellipsis{font-size:13px!important;padding:0 3px!important}
+.page-jump{
+ display:flex!important;flex:0 0 auto!important;align-items:center!important;
+ justify-content:center!important;gap:6px!important;font-size:13px!important
+}
+.page-jump input{
+ width:48px!important;min-height:36px!important;padding:6px!important;
+ font-size:13px!important;text-align:center!important;border-radius:8px!important
+}
+@media(max-width:520px){
+ .pager{gap:6px!important;margin:20px auto 14px!important;padding:8px 2px!important}
+ .pager>button{min-width:62px!important;min-height:38px!important;padding:7px 8px!important;font-size:12px!important}
+ .page-numbers{gap:3px!important}
+ .page-numbers button{min-width:30px!important;min-height:36px!important;padding:5px 6px!important;font-size:13px!important}
+ .page-jump{font-size:12px!important;gap:5px!important}
+ .page-jump input{width:44px!important;min-height:36px!important;font-size:12px!important}
+}
+@media(max-width:380px){
+ .pager{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto!important;gap:5px!important}
+ .pager>button{min-width:0!important}
+ .page-numbers{grid-column:1/-1;grid-row:1;justify-content:center!important}
+ .pager>#prev{grid-column:1;grid-row:2}
+ .pager>#next{grid-column:3;grid-row:2}
+ .page-jump{grid-column:1/-1;grid-row:3;margin-top:2px!important}
+}
+</style></head>
 <body>
 <header><nav><a class="logo" id="homeLogo" href="#home" aria-label="ReelScout home">REEL<b>SCOUT</b></a><div class="main-nav"><a href="#home" id="navHome" class="nav-link active">Home</a><a href="#browse" id="navBrowse" class="nav-link">Browse movies</a></div><form id="searchForm" role="search"><div class="search-wrap"><input id="q" placeholder="Search movies, actors, directors…" autocomplete="off" aria-label="Search movies, actors or directors" aria-controls="suggestions" aria-expanded="false"><button type="button" class="search-clear" id="clearSearch" aria-label="Clear search" hidden>×</button><div class="suggestions" id="suggestions" role="listbox"></div></div><button type="submit" class="icon-action" aria-label="Search" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg></button></form></nav></header>
 <section id="homePage" class="home-page"> <section class="discovery" id="discovery" aria-label="Featured films and discovery">
