@@ -1,5 +1,12 @@
 export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
+  const getOnly = new Set(["catalog-search","people-search","filmography","movie-trailer","subtitles","list_movies","movie_details"]);
+  if (getOnly.has(endpoint) && request.method !== "GET") {
+    return Response.json({ error:"Method not allowed." }, { status:405, headers:{ "Allow":"GET" } });
+  }
+  if (endpoint === "subtitle-download" && request.method !== "POST") {
+    return Response.json({ error:"Method not allowed." }, { status:405, headers:{ "Allow":"POST" } });
+  }
 
   if (endpoint === "catalog-search") {
     const incoming = new URL(request.url);
@@ -179,11 +186,12 @@ export async function onRequest({ request, params, env }) {
     if (!key) return Response.json({ error:"OpenSubtitles API key is not configured." }, { status:503 });
     try {
       const body = await request.json();
-      if (!body?.file_id) return Response.json({error:"Subtitle file ID is required."},{status:400});
+      const fileId=Number(body?.file_id);
+      if (!Number.isSafeInteger(fileId)||fileId<=0) return Response.json({error:"A valid subtitle file ID is required."},{status:400});
       const response = await fetch("https://api.opensubtitles.com/api/v1/download",{
         method:"POST",
         headers:{ "Api-Key":key, "User-Agent":"ReelScout v1.0", "Accept":"application/json", "Content-Type":"application/json" },
-        body:JSON.stringify({file_id:Number(body.file_id)}),
+        body:JSON.stringify({file_id:fileId}),
         signal:AbortSignal.timeout(15000)
       });
       const data=await response.json();
@@ -200,18 +208,43 @@ export async function onRequest({ request, params, env }) {
   }
 
   const incoming = new URL(request.url);
+  const params = new URLSearchParams();
+  if (endpoint === "list_movies") {
+    const limit = Number.parseInt(incoming.searchParams.get("limit") || "20",10);
+    const page = Number.parseInt(incoming.searchParams.get("page") || "1",10);
+    const rating = Number.parseFloat(incoming.searchParams.get("minimum_rating") || "0");
+    const year = Number.parseInt(incoming.searchParams.get("year") || "0",10);
+    params.set("limit",String(Number.isFinite(limit)?Math.min(50,Math.max(1,limit)):20));
+    params.set("page",String(Number.isFinite(page)?Math.min(10000,Math.max(1,page)):1));
+    if (["title","year","rating","peers","seeds","download_count","like_count","date_added"].includes(incoming.searchParams.get("sort_by"))) params.set("sort_by",incoming.searchParams.get("sort_by"));
+    params.set("order_by",incoming.searchParams.get("order_by")==="asc"?"asc":"desc");
+    if (["720p","1080p","2160p","3D"].includes(incoming.searchParams.get("quality"))) params.set("quality",incoming.searchParams.get("quality"));
+    const genre=incoming.searchParams.get("genre")||"";
+    if (/^[a-z -]{2,30}$/i.test(genre)) params.set("genre",genre);
+    if (Number.isFinite(rating)&&rating>=0&&rating<=9.9&&incoming.searchParams.has("minimum_rating")) params.set("minimum_rating",String(rating));
+    if (Number.isFinite(year)&&year>=1900&&year<=new Date().getFullYear()+2&&incoming.searchParams.has("year")) params.set("year",String(year));
+    const query=(incoming.searchParams.get("query_term")||"").trim().slice(0,100);
+    if(query)params.set("query_term",query);
+    if(incoming.searchParams.get("with_rt_ratings")==="true")params.set("with_rt_ratings","true");
+  } else {
+    const movieId=Number.parseInt(incoming.searchParams.get("movie_id")||"",10);
+    if(!Number.isSafeInteger(movieId)||movieId<=0) return Response.json({status:"error",status_message:"A valid movie ID is required."},{status:400});
+    params.set("movie_id",String(movieId));
+    for(const flag of ["with_images","with_cast"])if(incoming.searchParams.get(flag)==="true")params.set(flag,"true");
+  }
   const bases = [
     "https://movies-api.accel.li/api/v2/",
     "https://yts.mx/api/v2/",
     "https://yts.lt/api/v2/",
     "https://yts.am/api/v2/"
   ];
-  const attempts = bases.map(async base => {
+  const controllers=bases.map(()=>new AbortController());
+  const attempts = bases.map(async (base,index) => {
     const target = new URL(endpoint + ".json", base);
-    for (const [key, value] of incoming.searchParams) target.searchParams.set(key, value);
+    for (const [key, value] of params) target.searchParams.set(key, value);
     const upstream = await fetch(target.toString(), {
       headers: { "Accept": "application/json", "User-Agent": "ReelScout/1.0" },
-      signal: AbortSignal.timeout(4500)
+      signal: AbortSignal.any([controllers[index].signal,AbortSignal.timeout(4500)])
     });
     if (!upstream.ok) throw new Error("HTTP " + upstream.status);
     const data = await upstream.json();
@@ -220,8 +253,10 @@ export async function onRequest({ request, params, env }) {
   });
   try {
     const data = await Promise.any(attempts);
+    controllers.forEach(controller=>controller.abort());
     return Response.json(data, { headers: { "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=3600" } });
   } catch (error) {
+    controllers.forEach(controller=>controller.abort());
     return Response.json({ status:"error", status_message:"Movie providers are temporarily unavailable." }, { status:502 });
   }
 }
