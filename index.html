@@ -380,7 +380,9 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
 .movie .card-save{position:absolute;top:8px;right:8px;z-index:2;width:34px;min-width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#0b0c12c9;color:white;border:1px solid #ffffff35;backdrop-filter:blur(8px)}
 .movie .card-save.saved{color:var(--gold-2);border-color:#e8bd58a0;background:#17130cdb}
 .movie .card-save svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8}
-.movie .card-meta{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.movie .card-meta{display:flex;justify-content:space-between;gap:5px;align-items:center;flex-wrap:wrap}
+.movie .card-meta .muted{min-width:0;flex:1 1 auto}
+.movie .language-label{font-size:10px;color:#c5c8d1;white-space:nowrap}
 .movie .quality-label{font-size:10px;color:var(--gold-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .status.skeleton-status{color:transparent}
 @media(max-width:800px){.discovery-shelf{grid-template-columns:repeat(4,minmax(0,1fr))}.discovery-hero{min-height:220px}}
@@ -768,13 +770,15 @@ for(const [code,name] of languageOptions){
 }
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function poster(m){return m.medium_cover_image||m.small_cover_image||'https://placehold.co/300x450/222/aaa?text=No+Poster'}
+function languageName(value){const raw=String(value||'').trim();if(!raw)return 'Language n/a';return raw.split(',').map(part=>{const v=part.trim();const found=languageOptions.find(([code,name])=>code.toLowerCase()===v.toLowerCase()||name.toLowerCase()===v.toLowerCase());return found?found[1]:v;}).join(', ')}
+function qualityRank(value){const q=String(value||'').toLowerCase();const match=q.match(/(2160|1440|1080|720|576|480|360|240)p?/);const resolution=match?Number(match[1]):0;const source=q.includes('bluray')||q.includes('blu-ray')?3:q.includes('web')?2:q.includes('hdrip')?1:0;return resolution*10+source}
 function getWatchlist(){try{return JSON.parse(localStorage.getItem('reelscout_watchlist')||'[]')}catch(e){return []}}
 function saveWatchlist(items){try{localStorage.setItem('reelscout_watchlist',JSON.stringify(items))}catch(e){}updateWatchlistCount()}
 function updateWatchlistCount(){$('watchlistCount').textContent=getWatchlist().length}
 function isSaved(m){return getWatchlist().some(x=>String(x.id)===String(m.id))}
-function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
+function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[],language:m.language||'',torrents:m.torrents||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
 let watchlistMode=false;
-function cardMarkup(m,i){if(!isValidMovie(m))return '';return `<article class="movie" role="button" tabindex="0" aria-label="View ${esc(m.title)}" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="quality-label">${esc((m.torrents||[]).map(t=>t.quality).filter(Boolean).slice(0,1).join('')||'')}</span></div></article>`}
+function cardMarkup(m,i){if(!isValidMovie(m))return '';const best=(m.torrents||[]).slice().sort((a,b)=>qualityRank(b.quality)-qualityRank(a.quality))[0];return `<article class="movie" role="button" tabindex="0" aria-label="View ${esc(m.title)}" style="--i:${i}" data-i="${i}"><div class="poster"><img loading="lazy" decoding="async" src="${esc(poster(m))}" alt="${esc(m.title)} poster"><span class="rating">★ ${Number(m.rating||0).toFixed(1)}</span></div><button class="card-save ${isSaved(m)?'saved':''}" type="button" data-save="${i}" aria-label="${isSaved(m)?'Remove from':'Add to'} watchlist" title="${isSaved(m)?'Remove from':'Add to'} watchlist"><svg viewBox="0 0 24 24"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.8L6 21z"></path></svg></button><h3>${esc(m.title)} (${esc(m.year)})</h3><div class="card-meta"><span class="muted">${esc((m.genres||[]).slice(0,2).join(' · '))}</span><span class="language-label">${esc(languageName(m.language))}</span><span class="quality-label">${esc(best?.quality||'')}</span></div></article>`}
 async function loadHomeDiscovery(){
  const requestId=++homeRequest;
  try{
@@ -1026,7 +1030,7 @@ async function details(m,fromHistory=false){
    omdbDetailsById(m.imdb_code)
   ]);
   if(requestId!==detailRequest)return;
-  const x=yd.movie||m,torrents=x.torrents||[];
+  const x=yd.movie||m,torrents=(x.torrents||[]).slice().sort((a,b)=>qualityRank(b.quality)-qualityRank(a.quality));
   const trailer=String(x.yt_trailer_code||'').match(/^[A-Za-z0-9_-]{6,}$/)?x.yt_trailer_code:'';
   const qualities=[...new Set(torrents.map(t=>t.quality+(t.type==='web'?' WEB':'')).filter(Boolean))];
   const actors=(omdb.Actors&&omdb.Actors!=='N/A'?omdb.Actors:(x.cast||[]).map(c=>c.name).join(', ')).split(',').map(s=>s.trim()).filter(Boolean);
