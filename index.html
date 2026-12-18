@@ -452,12 +452,6 @@ form button[type="submit"]:hover:not(:disabled),#applyFilters:hover:not(:disable
  </div>
 </section>
 <script>
-const API_BASES=[
- 'https://movies-api.accel.li/api/v2/',
- 'https://yts.mx/api/v2/',
- 'https://yts.lt/api/v2/',
- 'https://yts.pw/api/v2/'
-];
 const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0;
 const $=x=>document.getElementById(x);
@@ -485,25 +479,8 @@ async function jsonp(endpoint,params={}){
   if(endpoint==='list_movies'&&cached?.data)return cached.data;
   throw error;
  }
- /* legacy JSONP fallback below */
 
- return new Promise((resolve,reject)=>{
-  let index=0, lastError='No API endpoint responded.';
-  function attempt(){
-   if(index>=API_BASES.length){reject(new Error('YTS API could not be reached from this network. Try another Wi-Fi/mobile network or open the API URL directly in Chrome.'));return}
-   const base=API_BASES[index++],cb='rs_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
-   const script=document.createElement('script'),url=new URL(base+endpoint+'.jsonp');
-   Object.entries(params).forEach(([k,v])=>{if(v!==''&&v!=null)url.searchParams.set(k,v)});
-   url.searchParams.set('callback',cb);
-   let settled=false;
-   const timer=setTimeout(()=>{if(settled)return;settled=true;cleanup();lastError='Timed out: '+base;attempt()},6500);
-   function cleanup(){clearTimeout(timer);delete window[cb];script.remove()}
-   window[cb]=data=>{if(settled)return;settled=true;cleanup();if(!data||data.status!=='ok'){lastError=data?.status_message||'Invalid API response';attempt()}else resolve(data.data||{})};
-   script.onerror=()=>{if(settled)return;settled=true;cleanup();lastError='Could not load '+base;attempt()};
-   script.src=url.toString();document.head.appendChild(script);
-  }
-  attempt();
- });
+ return payload.data||{};
 }
 
 
@@ -530,9 +507,9 @@ function renderSuggestions(items,people=[]){
 $('q').addEventListener('input',()=>{
  const value=$('q').value.trim();$('clearSearch').hidden=!value;
  clearTimeout(suggestTimer);
+ const request=++suggestRequest;
  if(value.length<2){closeSuggestions();return}
  $('suggestions').innerHTML='<div class="search-note">Searching…</div>';$('suggestions').classList.add('open');
- const request=++suggestRequest;
  suggestTimer=setTimeout(async()=>{
   try{
    const response=await fetch('/api/catalog-search?q='+encodeURIComponent(value),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(6000)});
