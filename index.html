@@ -1112,12 +1112,16 @@ async function restoreRoute(){
   const person=decodeURIComponent(parts.join('/'));
   $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=false;
   if(requestId===routeRequest)await showFilmography(person,true,personId);
+ }else if(hash.startsWith('#browse')||hash.startsWith('#search')){
+  restoreCatalogUrl();catalogueLoaded=false;showBrowse();load();
+ }else if(hash==='#watchlist'){
+  showBrowse();watchlistMode=true;$('watchlistView').click();
  }else{
-  if(hash==='#browse'||hash==='#search'){showBrowse();}else{showHome();}
+  showHome();
  }
 }
 window.addEventListener('popstate',()=>restoreRoute());
-$('searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(suggestTimer);suggestRequest++;closeSuggestions();query=$('q').value.trim();page=1;history.pushState({reelscout:true,hash:'#search'},'','#search');showBrowse();load();window.scrollTo({top:0,behavior:'smooth'});};
+$('searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(suggestTimer);suggestRequest++;closeSuggestions();query=$('q').value.trim();page=1;history.pushState({reelscout:true},'',catalogUrl());catalogueLoaded=false;showBrowse();load();window.scrollTo({top:0,behavior:'smooth'});};
 $('filtersToggle').addEventListener('click',()=>{
  const expanded=$('filtersToggle').getAttribute('aria-expanded')==='true';
  $('filtersToggle').setAttribute('aria-expanded',String(!expanded));
@@ -1125,7 +1129,7 @@ $('filtersToggle').addEventListener('click',()=>{
  $('filtersToggle').setAttribute('title',expanded?'Show filters':'Hide filters');
  $('filtersPanel').hidden=expanded;
 });
-$('applyFilters').onclick=()=>{page=1;load()};
+$('applyFilters').onclick=()=>{page=1;saveCatalogState();load()};
 $('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;saveCatalogState();load()};
 function renderPagination(){
  const pages=Math.max(1,Math.min(Math.ceil(total/20),catalogueMaxPage||Infinity));
@@ -1167,12 +1171,31 @@ try{
   if(saved.page)page=saved.page;
  }
 }catch(e){}
-function saveCatalogState(){try{const state={query,page,maxPage:catalogueMaxPage};for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}}
+function catalogUrl(){
+ const params=new URLSearchParams();
+ const state={query,page};
+ for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;
+ for(const [key,value] of Object.entries(state))if(value!==''&&value!=null&&!(key==='page'&&Number(value)===1)&&!(key==='sort'&&value==='date_added')&&!(key==='order'&&value==='desc'))params.set(key,String(value));
+ return '#browse'+(params.toString()?'?'+params.toString():'');
+}
+function saveCatalogState(){
+ try{const state={query,page,maxPage:catalogueMaxPage};for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])state[key]=$(key).value;localStorage.setItem('reelscout_catalog_state',JSON.stringify(state));}catch(e){}
+ if(location.hash.startsWith('#browse')||location.hash.startsWith('#search'))history.replaceState({reelscout:true},'',catalogUrl());
+}
+function restoreCatalogUrl(){
+ const raw=location.hash.includes('?')?location.hash.slice(location.hash.indexOf('?')+1):'';
+ if(!raw)return false;
+ const params=new URLSearchParams(raw);
+ query=params.get('query')||'';$('q').value=query;$('clearSearch').hidden=!query;
+ const p=Number(params.get('page')||1);page=Number.isFinite(p)&&p>0?Math.floor(p):1;
+ for(const key of ['quality','genre','minRating','year','decade','runtime','ageRating','language','sort','order'])if(params.has(key)&&$(key))$(key).value=params.get(key);
+ return true;
+}
 $('searchForm').addEventListener('submit',()=>saveCatalogState());
 $('applyFilters').addEventListener('click',()=>saveCatalogState());
 $('prev').addEventListener('click',()=>saveCatalogState());
 $('next').addEventListener('click',()=>saveCatalogState());
-$('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('pagerControls').hidden=true;}else{$('pagerControls').hidden=false;load();}};
+$('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;if(watchlistMode)history.pushState({reelscout:true},'','#watchlist');else history.pushState({reelscout:true},'','#browse');$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('pagerControls').hidden=true;}else{$('pagerControls').hidden=false;load();}};
 $('surpriseMe').onclick=()=>{const pool=homeMovies.length?homeMovies:(movies.length?movies:getWatchlist());if(pool.length)details(pool[Math.floor(Math.random()*pool.length)]);};
 document.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-browse]').forEach(x=>x.classList.toggle('active',x===b));renderShelf(b.dataset.browse,homeMovies.length?homeMovies:movies);});
 updateWatchlistCount();
