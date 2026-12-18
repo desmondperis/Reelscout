@@ -771,7 +771,7 @@ function omdbDetailsById(imdbId){
  });
 }
 function fact(label,value){return value&&value!=='N/A'?'<div class="movie-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></div>':''}
-async async function details(m,fromHistory=false){
+async function details(m,fromHistory=false){
  const requestId=++detailRequest;
  if(!fromHistory && m?.id) navigateTo('#movie/'+encodeURIComponent(m.id));
  window.currentMovie=m;
