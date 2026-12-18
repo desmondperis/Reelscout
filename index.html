@@ -778,6 +778,19 @@ function updateWatchlistCount(){$('watchlistCount').textContent=getWatchlist().l
 function isSaved(m){return getWatchlist().some(x=>String(x.id)===String(m.id))}
 function toggleWatchlist(m){let list=getWatchlist();const exists=list.some(x=>String(x.id)===String(m.id));list=exists?list.filter(x=>String(x.id)!==String(m.id)):[{id:m.id,title:m.title,year:m.year,rating:m.rating,medium_cover_image:m.medium_cover_image,small_cover_image:m.small_cover_image,genres:m.genres||[],language:m.language||'',torrents:m.torrents||[]} ,...list].slice(0,200);saveWatchlist(list);applyLanguageFilter()}
 let watchlistMode=false;
+$('grid').addEventListener('click',event=>{
+ const button=event.target.closest('[data-save]');
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ const movie=visibleMovies[Number(button.dataset.save)];
+ if(!movie)return;
+ const wasSaved=isSaved(movie);
+ toggleWatchlist(movie);
+ const message=wasSaved?'Removed from your watchlist':'Added to your watchlist';
+ $('status').textContent=message;
+},true);
+
 let cardQualityRequest=0;
 async function enrichCardQualities(list){
  const request=++cardQualityRequest,items=list.filter(isValidMovie).slice(0,30);let cursor=0;
@@ -900,7 +913,7 @@ function applyLanguageFilter(){
 });
 [...$('grid').querySelectorAll('[data-person-index]')].forEach(el=>el.onclick=()=>showFilmography(peopleResults[Number(el.dataset.personIndex)].name,false,peopleResults[Number(el.dataset.personIndex)].id));
  [...$('grid').querySelectorAll('[data-i]')].forEach(el=>{const open=()=>details(visibleMovies[Number(el.dataset.i)]);el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open()}}});
- [...$('grid').querySelectorAll('[data-save]')].forEach(el=>el.onclick=e=>{e.stopPropagation();toggleWatchlist(visibleMovies[Number(el.dataset.save)])});
+ // Bookmark clicks are handled by the grid-level capture listener below.
  renderActiveFilters();updateWatchlistCount();enrichCardQualities(visibleMovies);
 }
 function renderActiveFilters(){
