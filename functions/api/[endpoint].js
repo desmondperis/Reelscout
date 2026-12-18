@@ -89,49 +89,25 @@ export async function onRequest({ request, params, env }) {
   }
 
   if (endpoint === "similar-movies") {
-    const incoming=new URL(request.url);
-    const imdbId=(incoming.searchParams.get("imdb_id")||"").trim();
-    const title=(incoming.searchParams.get("title")||"").trim().slice(0,120);
-    const year=(incoming.searchParams.get("year")||"").trim();
+    const incoming=new URL(request.url), imdbId=(incoming.searchParams.get("imdb_id")||"").trim();
+    const title=(incoming.searchParams.get("title")||"").trim().slice(0,120), year=(incoming.searchParams.get("year")||"").trim();
+    const genres=(incoming.searchParams.get("genres")||"").split(",").map(v=>v.trim()).filter(v=>/^[a-z -]{2,24}$/i.test(v)).slice(0,3);
     const key=env?.TMDB_API_KEY;
-    if(!key) return Response.json({movies:[],error:"TMDB key is not configured."},{status:503});
-    if(!/^tt\d{5,12}$/.test(imdbId)&&!title) return Response.json({movies:[]},{status:400});
+    if(!key)return Response.json({movies:[],error:"TMDB key is not configured."},{status:503});
+    if(!/^tt\d{5,12}$/.test(imdbId)&&!title)return Response.json({movies:[]},{status:400});
     try {
-      const headers={"Accept":"application/json"};
-      let tmdbId=null;
-      if(/^tt\d{5,12}$/.test(imdbId)){
-        const findUrl=new URL("https://api.themoviedb.org/3/find/"+encodeURIComponent(imdbId));
-        findUrl.search=new URLSearchParams({api_key:key,external_source:"imdb_id"});
-        const found=await fetch(findUrl,{headers,signal:AbortSignal.timeout(9000)});
-        if(!found.ok) throw new Error("TMDB title lookup failed");
-        const data=await found.json();
-        tmdbId=data.movie_results?.[0]?.id||null;
-      }
-      if(!tmdbId&&title){
-        const searchUrl=new URL("https://api.themoviedb.org/3/search/movie");
-        searchUrl.search=new URLSearchParams({api_key:key,query:title,include_adult:"false",page:"1",...(year?{year}: {})});
-        const searched=await fetch(searchUrl,{headers,signal:AbortSignal.timeout(9000)});
-        if(!searched.ok) throw new Error("TMDB title search failed");
-        const results=(await searched.json()).results||[];
-        const normalized=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
-        const match=results.find(item=>normalized(item.title)===normalized(title))||results[0];
-        tmdbId=match?.id||null;
-      }
-      if(!tmdbId) return Response.json({movies:[]},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
-      const similarUrl=new URL("https://api.themoviedb.org/3/movie/"+tmdbId+"/similar");
-      similarUrl.search=new URLSearchParams({api_key:key,language:"en-US",page:"1"});
-      const response=await fetch(similarUrl,{headers,signal:AbortSignal.timeout(9000)});
-      if(!response.ok) throw new Error("TMDB similar titles lookup failed");
-      const data=await response.json();
-      const movies=(data.results||[]).filter(item=>item.id&&item.title&&item.poster_path).slice(0,12).map(item=>({
-        id:item.id,title:item.title,year:(item.release_date||"").slice(0,4),poster_path:item.poster_path,
-        overview:item.overview||"",vote_average:item.vote_average||0,
-        url:"https://www.themoviedb.org/movie/"+item.id
-      }));
-      return Response.json({movies},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
-    } catch(error) {
-      return Response.json({movies:[],error:"Similar movie recommendations are temporarily unavailable."},{status:502});
-    }
+      const headers={"Accept":"application/json"}, base="https://api.themoviedb.org/3/";
+      const call=async(path,params={})=>{const u=new URL(base+path);u.search=new URLSearchParams({api_key:key,...params});const r=await fetch(u,{headers,signal:AbortSignal.timeout(8000)});if(!r.ok)throw new Error("TMDB "+r.status);return r.json();};
+      const norm=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"");
+      let match=null;
+      if(/^tt\d{5,12}$/.test(imdbId)){try{const found=await call("find/"+encodeURIComponent(imdbId),{external_source:"imdb_id"});match=found.movie_results?.[0]||null;}catch(e){}}
+      if(!match&&title){const results=await call("search/movie",{query:title,include_adult:"false",...(year?{year}: {})});const all=results.results||[];match=all.find(v=>norm(v.title)===norm(title))||all.find(v=>norm(v.original_title)===norm(title))||all.sort((x,y)=>Math.abs(Number((x.release_date||"").slice(0,4))-Number(year||0))-Math.abs(Number((y.release_date||"").slice(0,4))-Number(year||0)))[0]||null;if(!match&&year){const broad=await call("search/movie",{query:title,include_adult:"false"});match=(broad.results||[]).find(v=>norm(v.title)===norm(title)||norm(v.original_title)===norm(title))||null;}}
+      let pools=[];
+      if(match?.id){const results=await Promise.allSettled([call("movie/"+match.id+"/similar",{language:"en-US",page:"1"}),call("movie/"+match.id+"/recommendations",{language:"en-US",page:"1"})]);for(const r of results)if(r.status==="fulfilled")pools.push(...(r.value.results||[]));if(!pools.length&&Array.isArray(match.genre_ids)&&match.genre_ids.length){const d=await call("discover/movie",{with_genres:match.genre_ids.slice(0,2).join(","),sort_by:"popularity.desc",include_adult:"false",page:"1"});pools.push(...(d.results||[]));}}
+      else if(genres.length){const list=await call("genre/movie/list",{language:"en-US"}),ids=[];for(const g of genres){const hit=(list.genres||[]).find(v=>norm(v.name)===norm(g));if(hit)ids.push(hit.id);}if(ids.length){const d=await call("discover/movie",{with_genres:ids.join(","),sort_by:"popularity.desc",include_adult:"false",page:"1"});pools.push(...(d.results||[]));}}
+      const seen=new Set(),movies=pools.filter(v=>v?.id&&v.title&&v.poster_path&&v.id!==match?.id&&!seen.has(v.id)&&seen.add(v.id)).slice(0,20).map(v=>({id:v.id,title:v.title,year:(v.release_date||"").slice(0,4),poster_path:v.poster_path,overview:v.overview||"",vote_average:v.vote_average||0,tmdb_id:v.id}));
+      return Response.json({movies,matched:!!match,source:match?"similar+recommendations":"genre-discovery"},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
+    } catch(error){return Response.json({movies:[],error:"TMDB recommendations are temporarily unavailable."},{status:502});}
   }
 
   if (endpoint === "movie-trailer" && request.method === "GET") {
