@@ -588,7 +588,7 @@ const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],tmdbSearchResults=[],catalogueRequest=0,catalogueMaxPage=0,homeMovies=[],homeRequest=0;
 const $=x=>document.getElementById(x);
 const isValidMovie=m=>!!m&&typeof m.title==='string'&&m.title.trim()!==''&&m.title.trim().toLowerCase()!=='null'&&m.title.trim().toLowerCase()!=='undefined'&&Number.isFinite(Number(m.id))&&Number(m.id)>0;
-let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
+let homeShelves={trending:[],recent:[],top:[],gems:[]};\nlet suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
  if(endpoint==='list_movies')qs.set('catalogue_revision','3');
@@ -724,12 +724,46 @@ function cardMarkup(m,i){if(!isValidMovie(m))return '';return `<article class="m
 async function loadHomeDiscovery(){
  const requestId=++homeRequest;
  try{
-  const data=await jsonp('list_movies',{limit:50,page:1,sort_by:'date_added',order_by:'desc',with_rt_ratings:true});
+  const specs={
+   trending:{sort_by:'download_count',order_by:'desc'},
+   recent:{sort_by:'date_added',order_by:'desc'},
+   top:{sort_by:'rating',order_by:'desc',minimum_rating:7.5},
+   gems:{sort_by:'download_count',order_by:'asc',minimum_rating:7}
+  };
+  const entries=await Promise.all(Object.entries(specs).map(async([key,params])=>{
+   try{const data=await jsonp('list_movies',{...params,limit:50,page:1,with_rt_ratings:true});return [key,(data.movies||[]).filter(isValidMovie)];}
+   catch(e){return [key,[]];}
+  }));
   if(requestId!==homeRequest||$('homePage').hidden)return;
-  const batch=Array.isArray(data.movies)?data.movies.filter(isValidMovie):[];
-  if(!batch.length)return;
-  homeMovies=batch;
-  updateDiscovery(homeMovies);
+  const feeds=Object.fromEntries(entries),used=new Set();
+  const take=(items,count,exclude=true)=>{
+   const out=[];
+   for(const m of items){
+    const id=String(m.id);
+    if(exclude&&used.has(id))continue;
+    if(out.some(x=>String(x.id)===id))continue;
+    out.push(m);if(exclude)used.add(id);
+    if(out.length>=count)break;
+   }
+   return out;
+  };
+  homeShelves={
+   trending:take(feeds.trending,6),
+   recent:take(feeds.recent,6),
+   top:take(feeds.top,6),
+   gems:take(feeds.gems.filter(m=>Number(m.rating||0)>=7&&Number(m.download_count||0)>0),6)
+  };
+  // If a provider feed is sparse, fill only from its own ranked results, never by reusing another shelf's list.
+  for(const key of ['trending','recent','top','gems']){
+   if(homeShelves[key].length<6){
+    const fallback=(feeds[key]||[]).filter(m=>!homeShelves[key].some(x=>String(x.id)===String(m.id)));
+    homeShelves[key]=homeShelves[key].concat(fallback).slice(0,6);
+   }
+  }
+  homeMovies=[...new Map(Object.values(homeShelves).flat().map(m=>[String(m.id),m])).values()];
+  const featured=[...homeMovies].sort((a,b)=>Number(b.rating||0)-Number(a.rating||0))[0];
+  if(featured)updateDiscovery([featured]);
+  renderShelf('trending',homeShelves.trending);
  }catch(error){
   if(requestId===homeRequest&&homeMovies.length)updateDiscovery(homeMovies);
  }
@@ -742,7 +776,7 @@ function updateDiscovery(source=movies){
  hero.style.backgroundImage='linear-gradient(90deg,#101117 0%,#101117ed 38%,#10111725 100%),linear-gradient(0deg,#090a0f99,transparent),url("'+esc(featured.large_cover_image||featured.background_image||poster(featured))+'")';
  hero.querySelector('.featured-copy').innerHTML='<span class="eyebrow">FEATURED DISCOVERY · '+esc(featured.year||'')+'</span><h2>'+esc(featured.title)+'</h2><p>★ '+Number(featured.rating||0).toFixed(1)+' / 10 · '+esc((featured.genres||[]).slice(0,2).join(' · ')||'Explore this film')+'</p><button type="button" id="featuredOpen" class="featured-cta">Explore film <span>↗</span></button>';
  $('featuredOpen').onclick=()=>details(featured);
- renderShelf('trending',list);
+ if(homeShelves.trending.length)renderShelf('trending',homeShelves.trending);else renderShelf('trending',list);
 }
 function renderShelf(mode,list=homeMovies.length?homeMovies:movies){
  const sorted=[...list];
@@ -1197,7 +1231,7 @@ $('prev').addEventListener('click',()=>saveCatalogState());
 $('next').addEventListener('click',()=>saveCatalogState());
 $('watchlistView').onclick=()=>{watchlistMode=!watchlistMode;if(watchlistMode)history.pushState({reelscout:true},'','#watchlist');else history.pushState({reelscout:true},'','#browse');$('watchlistView').setAttribute('aria-label',watchlistMode?'Show catalogue':'Show watchlist');$('watchlistView').title=watchlistMode?'Back to catalogue':'Watchlist';$('heading').textContent=watchlistMode?'Your watchlist':'Discover something great';$('discovery').hidden=watchlistMode;$('filtersPanel').hidden=watchlistMode?true:$('filtersPanel').hidden;$('gridHeading').textContent=watchlistMode?'Your watchlist':'Browse movies';if(watchlistMode){peopleResults=[];applyLanguageFilter();$('pagerControls').hidden=true;}else{$('pagerControls').hidden=false;load();}};
 $('surpriseMe').onclick=()=>{const pool=homeMovies.length?homeMovies:(movies.length?movies:getWatchlist());if(pool.length)details(pool[Math.floor(Math.random()*pool.length)]);};
-document.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-browse]').forEach(x=>x.classList.toggle('active',x===b));renderShelf(b.dataset.browse,homeMovies.length?homeMovies:movies);});
+document.querySelectorAll('[data-browse]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-browse]').forEach(x=>x.classList.toggle('active',x===b));const mode=b.dataset.browse;const items=homeShelves[mode]||[];renderShelf(mode,items.length?items:(homeMovies.length?homeMovies:movies));});
 updateWatchlistCount();
 if(location.hash)restoreRoute();else showHome();
 </script></body></html>
