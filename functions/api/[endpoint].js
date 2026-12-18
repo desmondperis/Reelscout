@@ -1,6 +1,6 @@
 export async function onRequest({ request, params, env }) {
   const endpoint = String(params.endpoint || "");
-  const getOnly = new Set(["catalog-search","people-search","filmography","movie-trailer","subtitles","list_movies","movie_details"]);
+  const getOnly = new Set(["catalog-search","people-search","filmography","movie-trailer","similar-movies","subtitles","list_movies","movie_details"]);
   if (getOnly.has(endpoint) && request.method !== "GET") {
     return Response.json({ error:"Method not allowed." }, { status:405, headers:{ "Allow":"GET" } });
   }
@@ -85,6 +85,52 @@ export async function onRequest({ request, params, env }) {
       return Response.json({ person:person.name,personId:person.id,profile_path:person.profile_path||null,movies },{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
     } catch (error) {
       return Response.json({ people:[],movies:[],error:"TMDB request failed. Check the API key and try again." },{status:502});
+    }
+  }
+
+  if (endpoint === "similar-movies") {
+    const incoming=new URL(request.url);
+    const imdbId=(incoming.searchParams.get("imdb_id")||"").trim();
+    const title=(incoming.searchParams.get("title")||"").trim().slice(0,120);
+    const year=(incoming.searchParams.get("year")||"").trim();
+    const key=env?.TMDB_API_KEY;
+    if(!key) return Response.json({movies:[],error:"TMDB key is not configured."},{status:503});
+    if(!/^tt\d{5,12}$/.test(imdbId)&&!title) return Response.json({movies:[]},{status:400});
+    try {
+      const headers={"Accept":"application/json"};
+      let tmdbId=null;
+      if(/^tt\d{5,12}$/.test(imdbId)){
+        const findUrl=new URL("https://api.themoviedb.org/3/find/"+encodeURIComponent(imdbId));
+        findUrl.search=new URLSearchParams({api_key:key,external_source:"imdb_id"});
+        const found=await fetch(findUrl,{headers,signal:AbortSignal.timeout(9000)});
+        if(!found.ok) throw new Error("TMDB title lookup failed");
+        const data=await found.json();
+        tmdbId=data.movie_results?.[0]?.id||null;
+      }
+      if(!tmdbId&&title){
+        const searchUrl=new URL("https://api.themoviedb.org/3/search/movie");
+        searchUrl.search=new URLSearchParams({api_key:key,query:title,include_adult:"false",page:"1",...(year?{year}: {})});
+        const searched=await fetch(searchUrl,{headers,signal:AbortSignal.timeout(9000)});
+        if(!searched.ok) throw new Error("TMDB title search failed");
+        const results=(await searched.json()).results||[];
+        const normalized=v=>String(v||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+        const match=results.find(item=>normalized(item.title)===normalized(title))||results[0];
+        tmdbId=match?.id||null;
+      }
+      if(!tmdbId) return Response.json({movies:[]},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
+      const similarUrl=new URL("https://api.themoviedb.org/3/movie/"+tmdbId+"/similar");
+      similarUrl.search=new URLSearchParams({api_key:key,language:"en-US",page:"1"});
+      const response=await fetch(similarUrl,{headers,signal:AbortSignal.timeout(9000)});
+      if(!response.ok) throw new Error("TMDB similar titles lookup failed");
+      const data=await response.json();
+      const movies=(data.results||[]).filter(item=>item.id&&item.title&&item.poster_path).slice(0,12).map(item=>({
+        id:item.id,title:item.title,year:(item.release_date||"").slice(0,4),poster_path:item.poster_path,
+        overview:item.overview||"",vote_average:item.vote_average||0,
+        url:"https://www.themoviedb.org/movie/"+item.id
+      }));
+      return Response.json({movies},{headers:{"Cache-Control":"public,max-age=1800,s-maxage=3600"}});
+    } catch(error) {
+      return Response.json({movies:[],error:"Similar movie recommendations are temporarily unavailable."},{status:502});
     }
   }
 
