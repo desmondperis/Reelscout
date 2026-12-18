@@ -168,6 +168,15 @@ main{max-width:1240px;margin:auto;padding:30px 22px 64px}
 .search-clear{z-index:5;right:12px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:flex;align-items:center;justify-content:center;padding:0!important;line-height:1;border-radius:50%;cursor:pointer;pointer-events:auto}
 .search-clear[hidden]{display:none!important}
 .search-clear:hover{transform:translateY(-50%);background:#ffffff12}
+
+.site-footer{max-width:none;margin:55px 0 0;padding:38px 20px 30px;border-top:1px solid #ffffff18;text-align:center;background:#0d0e12;color:var(--muted)}
+.site-footer .footer-brand{font-size:18px;font-weight:800;letter-spacing:.3px;color:#f0c65b;margin-bottom:8px}
+.site-footer .footer-description{font-size:14px;margin:0 0 20px;color:#a8a9b2}
+.site-footer .footer-links{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:12px 28px;margin:0 auto 20px}
+.site-footer .footer-links a{color:#e8e0d5;text-decoration:none;font-size:14px}
+.site-footer .footer-links a:hover{color:#f0c65b}
+.site-footer .footer-copy,.site-footer .footer-copyright{font-size:12px;line-height:1.6;margin:7px auto;max-width:720px;color:#777985}
+@media(max-width:700px){.site-footer{padding:30px 16px 24px}.site-footer .footer-links{gap:14px 20px}}
 </style><style>
 /* Mobile viewport and alignment normalization */
 html,body{width:100%;min-width:0;max-width:100%;overflow-x:hidden}
@@ -581,7 +590,18 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
   <span class="muted" id="page" aria-live="polite">Page 1</span>
  </div>
 </main>
-<footer>ReelScout · Discover films, compare releases and find subtitles. Movie data provided by third-party services.</footer><button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
+<footer class="site-footer">
+  <div class="footer-brand">ReelScout</div>
+  <p class="footer-description">Discover films, compare releases and find subtitles.</p>
+  <nav class="footer-links" aria-label="Footer">
+    <a href="/about.html">About</a>
+    <a href="/privacy-policy.html">Privacy Policy</a>
+    <a href="/terms.html">Terms of Use</a>
+    <a href="/contact.html">Contact & Feedback</a>
+  </nav>
+  <p class="footer-copy">Movie information and services are provided by third parties. ReelScout is an independent discovery tool.</p>
+  <p class="footer-copyright">© 2026 ReelScout</p>
+</footer><button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
 <section id="moviePage" class="movie-page" hidden>
  <div class="movie-page-inner">
   <div id="moviePageContent"><div class="status">Loading movie details…</div></div>
