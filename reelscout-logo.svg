@@ -1,24 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="180 145 1840 390" role="img" aria-labelledby="t d">
-<title id="t">ReelScout — Discover · Explore · Watch</title><desc id="d">The original ReelScout gold film-strip R, vertical divider and white-and-gold wordmark with tagline.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 408" role="img" aria-labelledby="title desc">
+<title id="title">ReelScout</title><desc id="desc">Gold filmstrip play symbol beside the ReelScout wordmark and Discover, Stream, Download tagline.</desc>
 <defs>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe68c"/><stop offset=".48" stop-color="#f4bd35"/><stop offset="1" stop-color="#b97516"/></linearGradient>
- <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0a8" stop-opacity=".45"/><stop offset=".5" stop-color="#e7a72a" stop-opacity="0"/><stop offset="1" stop-color="#9b5a12" stop-opacity=".35"/></linearGradient>
- <mask id="rCut"><rect width="2172" height="724" fill="white"/>
-  <g fill="black">
-   <rect x="294" y="206" width="37" height="36" rx="8"/><rect x="282" y="270" width="37" height="36" rx="8"/><rect x="270" y="337" width="37" height="36" rx="8"/><rect x="258" y="405" width="37" height="36" rx="8"/>
-   <path d="M405 224 Q405 208 425 220 L508 269 Q526 280 508 292 L425 342 Q405 354 405 335Z"/>
-  </g>
- </mask>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0a0"/><stop offset=".25" stop-color="#f9d45f"/><stop offset=".58" stop-color="#d99a20"/><stop offset=".82" stop-color="#ffdc70"/><stop offset="1" stop-color="#9b5b0d"/></linearGradient>
+ <linearGradient id="goldSide" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe78a"/><stop offset=".48" stop-color="#d28b12"/><stop offset="1" stop-color="#75400a"/></linearGradient>
+ <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9d9dc"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
-<rect width="2172" height="724" fill="#080a10"/>
-<path d="M278 181H490Q604 181 604 283Q604 361 516 375L597 502H451L375 378H315V502H218Z" fill="url(#gold)" mask="url(#rCut)"/>
-<path d="M278 181H490Q604 181 604 283Q604 361 516 375L597 502H451L375 378H315V502H218Z" fill="url(#shine)" opacity=".55"/>
-<path d="M645 177V505" stroke="#aeb0b7" stroke-opacity=".38" stroke-width="3"/>
-<text x="704" y="381" fill="#f6f6f5" font-family="Arial,Helvetica,sans-serif" font-size="232" font-weight="800" letter-spacing="-8">REEL</text>
-<text x="1213" y="381" fill="url(#gold)" font-family="Arial,Helvetica,sans-serif" font-size="232" font-weight="800" letter-spacing="-8">SCOUT</text>
-<text x="739" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">DISCOVER</text>
-<circle cx="1114" cy="442" r="9" fill="url(#gold)"/>
-<text x="1181" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">EXPLORE</text>
-<circle cx="1520" cy="442" r="9" fill="url(#gold)"/>
-<text x="1590" y="454" fill="#d1d1d4" font-family="Arial,Helvetica,sans-serif" font-size="40" font-weight="500" letter-spacing="18">WATCH</text>
+<g filter="url(#shadow)">
+ <path d="M58 74 Q58 25 112 25 H150 Q171 25 190 37 L331 125 Q370 149 370 202 Q370 255 331 279 L190 367 Q171 379 150 379 H112 Q58 379 58 330Z" fill="url(#goldSide)" stroke="#f8d46a" stroke-width="3"/>
+ <path d="M91 88 Q91 59 122 59 H146 Q159 59 173 68 L310 153 Q333 167 333 202 Q333 237 310 251 L173 336 Q159 345 146 345 H122 Q91 345 91 316Z" fill="#101116" stroke="#f6c34a" stroke-width="5"/>
+ <path d="M91 88 Q91 59 122 59 H146 Q159 59 173 68 L310 153 Q333 167 333 202 Q333 237 310 251 L173 336 Q159 345 146 345 H122 Q91 345 91 316Z" fill="none" stroke="url(#gold)" stroke-width="20"/>
+ <path d="M60 219 C118 169 193 137 275 132 L314 155 Q337 169 337 202 Q337 235 314 249 L173 336 Q159 345 146 345 H122 Q91 345 91 316Z" fill="url(#gold)" opacity=".97"/>
+ <path d="M60 219 C118 169 193 137 275 132 L314 155 Q337 169 337 202 Q337 235 314 249 L173 336 Q159 345 146 345 H122 Q91 345 91 316Z" fill="none" stroke="#8c580d" stroke-width="2"/>
+ <g fill="#15130e" stroke="#ffe17a" stroke-width="2">
+  <rect x="105" y="187" width="16" height="12" rx="2" transform="rotate(-18 105 187)"/><rect x="145" y="168" width="16" height="12" rx="2" transform="rotate(-12 145 168)"/><rect x="187" y="153" width="16" height="12" rx="2" transform="rotate(-5 187 153)"/><rect x="229" y="147" width="16" height="12" rx="2" transform="rotate(3 229 147)"/><rect x="270" y="151" width="16" height="12" rx="2" transform="rotate(12 270 151)"/>
+  <rect x="80" y="259" width="16" height="12" rx="2" transform="rotate(-18 80 259)"/><rect x="119" y="279" width="16" height="12" rx="2" transform="rotate(-12 119 279)"/><rect x="159" y="298" width="16" height="12" rx="2" transform="rotate(-5 159 298)"/><rect x="199" y="309" width="16" height="12" rx="2" transform="rotate(3 199 309)"/>
+ </g>
+</g>
+<path d="M397 70V338" stroke="url(#gold)" stroke-width="5"/>
+<text x="440" y="228" font-family="Arial,Helvetica,sans-serif" font-size="132" font-weight="800" letter-spacing="-7" fill="url(#white)">Reel</text>
+<text x="680" y="228" font-family="Arial,Helvetica,sans-serif" font-size="132" font-weight="800" letter-spacing="-7" fill="url(#gold)">Scout</text>
+<text x="447" y="295" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="600" letter-spacing="9" fill="#f1f1f2">DISCOVER</text>
+<circle cx="668" cy="286" r="7" fill="url(#gold)"/>
+<text x="700" y="295" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="600" letter-spacing="9" fill="#f1f1f2">STREAM</text>
+<circle cx="895" cy="286" r="7" fill="url(#gold)"/>
+<text x="927" y="295" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="600" letter-spacing="9" fill="#f1f1f2">DOWNLOAD</text>
 </svg>
