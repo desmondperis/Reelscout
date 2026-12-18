@@ -218,7 +218,7 @@ export async function onRequest({ request, params, env }) {
     upstreamParams.set("page",String(Number.isFinite(page)?Math.min(10000,Math.max(1,page)):1));
     if (["title","year","rating","peers","seeds","download_count","like_count","date_added"].includes(incoming.searchParams.get("sort_by"))) upstreamParams.set("sort_by",incoming.searchParams.get("sort_by"));
     upstreamParams.set("order_by",incoming.searchParams.get("order_by")==="asc"?"asc":"desc");
-    if (["720p","1080p","2160p","3D"].includes(incoming.searchParams.get("quality"))) upstreamParams.set("quality",incoming.searchParams.get("quality"));
+    if (["480p","720p","1080p","1080p.x265","2160p","3D"].includes(incoming.searchParams.get("quality"))) upstreamParams.set("quality",incoming.searchParams.get("quality"));
     const genre=incoming.searchParams.get("genre")||"";
     if (/^[a-z -]{2,30}$/i.test(genre)) upstreamParams.set("genre",genre);
     if (Number.isFinite(rating)&&rating>=0&&rating<=9.9&&incoming.searchParams.has("minimum_rating")) upstreamParams.set("minimum_rating",String(rating));
