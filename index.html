@@ -461,19 +461,30 @@ const API_BASES=[
 const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],catalogueRequest=0;
 const $=x=>document.getElementById(x);
-let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0;
+let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
  const cacheKey='reelscout_api_'+endpoint+'_'+qs.toString();
+ let cached=null;
  if(endpoint==='list_movies'){
-  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');if(cached&&Date.now()-cached.time<300000)return cached.data}catch(e){}
+  try{
+   cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+   if(cached&&Date.now()-cached.time<300000)return cached.data;
+  }catch(e){cached=null}
  }
- const response=await fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'}});
- if(!response.ok) throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
- const payload=await response.json();
- if(!payload||payload.status!=='ok') throw new Error(payload?.status_message||'Movie service returned an invalid response.');
- if(endpoint==='list_movies'){try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:payload.data||{}}))}catch(e){}}
- return payload.data||{};
+ try{
+  const response=await fetch('/api/'+endpoint+'?'+qs.toString(),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(12000)});
+  if(!response.ok) throw new Error('Movie service returned HTTP '+response.status+'. Please try again shortly.');
+  const payload=await response.json();
+  if(!payload||payload.status!=='ok') throw new Error(payload?.status_message||'Movie service returned an invalid response.');
+  if(endpoint==='list_movies'){
+   try{localStorage.setItem(cacheKey,JSON.stringify({time:Date.now(),data:payload.data||{}}))}catch(e){}
+  }
+  return payload.data||{};
+ }catch(error){
+  if(endpoint==='list_movies'&&cached?.data)return cached.data;
+  throw error;
+ }
  /* legacy JSONP fallback below */
 
  return new Promise((resolve,reject)=>{
@@ -692,8 +703,8 @@ async function load(){
   peopleResults=[];
   catalogueLoaded=true;
   if(query){
-   fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(3500)})
-    .then(r=>r.ok?r.json():null).then(data=>{if(data&&query===$('q').value.trim()){peopleResults=data.people||[];applyLanguageFilter();}})
+   fetch('/api/people-search?q='+encodeURIComponent(query),{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(5000)})
+    .then(r=>r.ok?r.json():null).then(data=>{if(requestId===catalogueRequest&&data&&query===$('q').value.trim()){peopleResults=data.people||[];applyLanguageFilter();}})
     .catch(()=>{});
   }
   applyLanguageFilter();
@@ -711,6 +722,7 @@ async function load(){
  }
 }
 async function showFilmography(person,fromHistory=false,personId=''){
+ const requestId=++filmographyRequest;
  if(!fromHistory)navigateTo('#person/'+(personId?String(personId)+'/':'')+encodeURIComponent(person));
  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
  $('moviePageContent').innerHTML='<div class="status">Loading credits for '+esc(person)+'…</div>';
@@ -718,6 +730,7 @@ async function showFilmography(person,fromHistory=false,personId=''){
   const url=personId?'/api/filmography?id='+encodeURIComponent(personId):'/api/filmography?name='+encodeURIComponent(person);
   const response=await fetch(url,{headers:{'Accept':'application/json'}});
   const data=await response.json();
+  if(requestId!==filmographyRequest)return;
   if(!response.ok)throw new Error(data.error||'TMDB filmography service is unavailable.');
   const rows=(data.movies||[]).slice(0,100);
   if(!rows.length)throw new Error(data.message||'TMDB returned no movie credits for this person.');
@@ -737,6 +750,7 @@ async function showFilmography(person,fromHistory=false,personId=''){
    }catch(e){card.style.opacity='1'}
   }));
  }catch(error){
+  if(requestId!==filmographyRequest)return;
   $('moviePageContent').innerHTML='<div class="movie-kicker">Filmography</div><h1 class="movie-title">'+esc(person)+'</h1><p class="status">'+esc(error.message)+'</p><button class="secondary" id="retryFilmography">Try again</button>';
   $('retryFilmography').onclick=()=>showFilmography(person,true,personId);
  }
@@ -757,7 +771,8 @@ function omdbDetailsById(imdbId){
  });
 }
 function fact(label,value){return value&&value!=='N/A'?'<div class="movie-fact"><b>'+esc(label)+'</b><span>'+esc(value)+'</span></div>':''}
-async function details(m,fromHistory=false){
+async async function details(m,fromHistory=false){
+ const requestId=++detailRequest;
  if(!fromHistory && m?.id) navigateTo('#movie/'+encodeURIComponent(m.id));
  window.currentMovie=m;
  $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;window.scrollTo({top:0,behavior:'smooth'});
@@ -767,6 +782,7 @@ async function details(m,fromHistory=false){
    jsonp('movie_details',{movie_id:m.id,with_images:true,with_cast:true}),
    omdbDetailsById(m.imdb_code)
   ]);
+  if(requestId!==detailRequest)return;
   const x=yd.movie||m,torrents=x.torrents||[];
   const trailer=String(x.yt_trailer_code||'').match(/^[A-Za-z0-9_-]{6,}$/)?x.yt_trailer_code:'';
   const qualities=[...new Set(torrents.map(t=>t.quality+(t.type==='web'?' WEB':'')).filter(Boolean))];
@@ -891,6 +907,7 @@ $('homeLogo').onclick=e=>{e.preventDefault();history.pushState({reelscout:true,h
 // Browser-native navigation: each movie/person is a real history entry.
 function navigateTo(hash){history.pushState({reelscout:true,hash},'',hash);window.scrollTo({top:0,behavior:'smooth'});}
 async function restoreRoute(){
+ const requestId=++routeRequest;
  const hash=location.hash||'';
  if(hash.startsWith('#movie/')){
   const id=hash.slice(7);
@@ -898,22 +915,23 @@ async function restoreRoute(){
   $('moviePageContent').innerHTML='<div class="status">Restoring movie…</div>';
   try{
    const data=await jsonp('movie_details',{movie_id:id,with_images:true,with_cast:true});
+   if(requestId!==routeRequest)return;
    const movie=data.movie||data;
    if(!movie||!movie.id)throw new Error('This movie could not be restored.');
    await details(movie,true);
-  }catch(e){$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
+  }catch(e){if(requestId===routeRequest)$('moviePageContent').innerHTML='<p class="status">'+esc(e.message)+'</p>';}
  }else if(hash.startsWith('#person/')){
   const parts=hash.slice(8).split('/');
   const personId=parts.length>1&&/^\\d+$/.test(parts[0])?parts.shift():'';
   const person=decodeURIComponent(parts.join('/'));
   $('homePage').hidden=true;$('catalog').hidden=true;$('moviePage').hidden=false;$('searchForm').hidden=true;
-  await showFilmography(person,true,personId);
+  if(requestId===routeRequest)await showFilmography(person,true,personId);
  }else{
   if(hash==='#browse'||hash==='#search'){showBrowse();}else{showHome();}
  }
 }
 window.addEventListener('popstate',()=>restoreRoute());
-$('searchForm').onsubmit=e=>{e.preventDefault();closeSuggestions();query=$('q').value.trim();page=1;if(!$('moviePage').hidden){history.pushState({reelscout:true,hash:'#search'},'','#search');$('moviePage').hidden=true;$('catalog').hidden=false;}load();window.scrollTo({top:0,behavior:'smooth'});};
+$('searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(suggestTimer);suggestRequest++;closeSuggestions();query=$('q').value.trim();page=1;if(!$('moviePage').hidden){history.pushState({reelscout:true,hash:'#search'},'','#search');$('moviePage').hidden=true;$('catalog').hidden=false;}load();window.scrollTo({top:0,behavior:'smooth'});};
 $('filtersToggle').addEventListener('click',()=>{
  const expanded=$('filtersToggle').getAttribute('aria-expanded')==='true';
  $('filtersToggle').setAttribute('aria-expanded',String(!expanded));
