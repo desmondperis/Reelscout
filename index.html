@@ -550,7 +550,7 @@ $('clearSearch').addEventListener('click',()=>{
  clearTimeout(suggestTimer);suggestRequest++;
  $('q').value='';query='';page=1;
  $('clearSearch').hidden=true;closeSuggestions();
- $('q').focus();load();
+ $('q').focus();saveCatalogState();load();
 });
 async function enrichLanguages(list){
  list.forEach(item=>{ item.omdbLanguage=item.language||''; });
@@ -650,7 +650,7 @@ function renderActiveFilters(){
  const ids=['quality','genre','minRating','year','decade','runtime','ageRating','language'];
  const labels={quality:'Quality',genre:'Genre',minRating:'Rating',year:'Year',decade:'Decade',runtime:'Runtime',ageRating:'Age',language:'Language'};
  $('activeFilters').innerHTML=ids.filter(id=>$(id)&&$(id).value).map(id=>'<span class="filter-chip">'+labels[id]+': '+esc($(id).selectedOptions[0]?.textContent||$(id).value)+' <button type="button" data-clear-filter="'+id+'" aria-label="Remove '+labels[id]+' filter">×</button></span>').join('');
- $('activeFilters').querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{$(b.dataset.clearFilter).value='';page=1;load()});
+ $('activeFilters').querySelectorAll('[data-clear-filter]').forEach(b=>b.onclick=()=>{$(b.dataset.clearFilter).value='';page=1;saveCatalogState();load()});
 }
 async function load(){
  const requestId=++catalogueRequest;
@@ -665,12 +665,12 @@ async function load(){
   if($('genre').value)base.genre=$('genre').value;
   if($('minRating').value)base.minimum_rating=$('minRating').value;
   if($('year').value)base.year=$('year').value;
-  const language=$('language').value,age=$('ageRating').value;
-  const clientFilter=Boolean(language||age);
+  const language=$('language').value,age=$('ageRating').value,decade=$('decade').value,runtime=$('runtime').value;
+  const clientFilter=Boolean(language||age||decade||runtime);
   const targetCount=page*20,matches=[];
   let upstreamTotal=0,upstreamPage=clientFilter?1:page,hasMore=false;
   const languagesFound=new Set();
-  const maxScanPages=clientFilter?Math.min(25,Math.max(page,1)*4):1;
+  const maxScanPages=clientFilter?Math.min(250,Math.max(page,1)*4):1;
   while(matches.length<(clientFilter?targetCount:20)&&upstreamPage<=(clientFilter?maxScanPages:page)){
    const result=await jsonp('list_movies',{...base,page:upstreamPage});
    if(requestId!==catalogueRequest)return;
@@ -686,7 +686,10 @@ async function load(){
     const languageMatch=!language||(m.omdbLanguage||'').split(',').some(x=>x.trim().toLowerCase()===language);
     const rated=String(m.omdbRated||'').toUpperCase();
     const ageMatch=!age||(age==='Not Rated'?rated==='NOT RATED':rated===age.toUpperCase());
-    return languageMatch&&ageMatch;
+    const movieYear=Number(m.year||0),movieRuntime=Number(m.runtime||0);
+    const decadeMatch=!decade||(movieYear>=Number(decade)&&movieYear<Number(decade)+10);
+    const runtimeMatch=!runtime||(runtime==='short'?movieRuntime>0&&movieRuntime<90:runtime==='standard'?movieRuntime>=90&&movieRuntime<=120:movieRuntime>120);
+    return languageMatch&&ageMatch&&decadeMatch&&runtimeMatch;
    });
    matches.push(...filtered);
    hasMore=upstreamPage*20<upstreamTotal;
@@ -696,9 +699,10 @@ async function load(){
   total=upstreamTotal;
   movies=clientFilter?matches.slice((page-1)*20,page*20):matches.slice(0,20);
   const previous=language;
+  if(previous)languagesFound.add(previous);
   const languages=[...languagesFound].sort((a,b)=>a.localeCompare(b));
   $('language').innerHTML='<option value="">All languages</option>'+languages.map(l=>'<option value="'+esc(l.toLowerCase())+'">'+esc(l)+'</option>').join('');
-  if(languages.some(l=>l.toLowerCase()===previous))$('language').value=previous;
+  if(previous)$('language').value=previous;
   renderPagination();
   peopleResults=[];
   catalogueLoaded=true;
@@ -940,7 +944,7 @@ $('filtersToggle').addEventListener('click',()=>{
  $('filtersPanel').hidden=expanded;
 });
 $('applyFilters').onclick=()=>{page=1;load()};
-$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;load()};
+$('reset').onclick=()=>{$('quality').value='';$('genre').value='';$('minRating').value='';$('year').value='';$('decade').value='';$('runtime').value='';$('language').value='';$('ageRating').value='';$('sort').value='date_added';$('order').value='desc';$('q').value='';$('clearSearch').hidden=true;closeSuggestions();query='';page=1;saveCatalogState();load()};
 function renderPagination(){
  const pages=Math.max(1,Math.ceil(total/20));
  const current=Math.min(Math.max(1,page),pages);
