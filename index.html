@@ -567,7 +567,7 @@ const isValidMovie=m=>!!m&&typeof m.title==='string'&&m.title.trim()!==''&&m.tit
 let suggestTimer=null,suggestItems=[],suggestIndex=-1,suggestRequest=0,filmographyRequest=0,detailRequest=0,routeRequest=0;
 async function jsonp(endpoint,params={}){ 
  const qs=new URLSearchParams(Object.entries(params).filter(([k,v])=>v!==''&&v!=null));
- const cacheKey='reelscout_api_'+endpoint+'_'+qs.toString();
+ const cacheKey='reelscout_api_v2_'+endpoint+'_'+qs.toString();
  let cached=null;
  if(endpoint==='list_movies'){
   try{
