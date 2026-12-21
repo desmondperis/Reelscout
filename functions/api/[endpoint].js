@@ -223,7 +223,8 @@ export async function onRequest({ request, params, env }) {
       }
       if(!data?.link) return Response.json({error:"OpenSubtitles did not return a download link."},{status:502});
       const downloadUrl=new URL(data.link);
-      if(downloadUrl.protocol!=="https:"||!/(^|\\.)opensubtitles\\.com$/i.test(downloadUrl.hostname)){
+      const host=downloadUrl.hostname.toLowerCase();
+      if(downloadUrl.protocol!=="https:"||(host!=="opensubtitles.com"&&!host.endsWith(".opensubtitles.com"))){
         return Response.json({error:"The subtitle provider returned an invalid download address."},{status:502});
       }
       const fileResponse=await fetch(downloadUrl,{headers:{"Accept":"application/octet-stream"},signal:AbortSignal.timeout(20000)});
