@@ -1188,10 +1188,21 @@ async function details(m,fromHistory=false){
      b.disabled=true;b.textContent='Preparing…';
      try{
       const response=await fetch('/api/subtitle-download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({file_id:fileId})});
-      const result=await response.json();
-      if(!response.ok||!result.link)throw new Error(result.error||'Subtitle download unavailable.');
-      window.open(result.link,'_blank','noopener');
-      b.textContent='Download opened';
+      if(!response.ok){
+       let message='Subtitle download unavailable.';
+       try{const result=await response.json();message=result.error||message;}catch(e){}
+       throw new Error(message);
+      }
+      const blob=await response.blob();
+      if(!blob.size)throw new Error('The subtitle file was empty.');
+      const disposition=response.headers.get('Content-Disposition')||'';
+      const match=disposition.match(/filename="([^"]+)"/i);
+      const filename=match?.[1]||('subtitle-'+fileId+'.srt');
+      const objectUrl=URL.createObjectURL(blob),anchor=document.createElement('a');
+      anchor.href=objectUrl;anchor.download=filename;anchor.style.display='none';
+      document.body.appendChild(anchor);anchor.click();anchor.remove();
+      setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+      b.textContent='Downloaded ✓';
      }catch(error){b.disabled=false;b.textContent='Retry download';subtitleNote.textContent=error.message;}
     }));
    }catch(error){subtitleNote.textContent=error.message;}
