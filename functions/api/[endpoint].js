@@ -227,18 +227,25 @@ export async function onRequest({ request, params, env }) {
       if(downloadUrl.protocol!=="https:"||(host!=="opensubtitles.com"&&!host.endsWith(".opensubtitles.com"))){
         return Response.json({error:"The subtitle provider returned an invalid download address."},{status:502});
       }
-      const fileResponse=await fetch(downloadUrl,{headers:{"Accept":"application/octet-stream","User-Agent":"ReelScout v1.0"},signal:AbortSignal.timeout(20000)});
-      if(!fileResponse.ok||!fileResponse.body) return Response.json({error:"The subtitle file could not be retrieved from the provider."},{status:502});
+      // OpenSubtitles' temporary link is a plain GET; only the app User-Agent is needed.
+      const fileResponse=await fetch(downloadUrl,{headers:{"User-Agent":"ReelScout v1.0"},redirect:"follow",signal:AbortSignal.timeout(30000)});
+      if(!fileResponse.ok) return Response.json({error:"OpenSubtitles file server returned HTTP "+fileResponse.status+". Please try another result."},{status:502});
+      const bytes=await fileResponse.arrayBuffer();
+      if(bytes.byteLength<100) return Response.json({error:"OpenSubtitles returned an incomplete file ("+bytes.byteLength+" bytes), not a usable subtitle. Please try another result."},{status:502});
+      const subtitleText=new TextDecoder("utf-8",{fatal:false}).decode(bytes).replace(/^\\uFEFF/,"");
+      const prefix=subtitleText.slice(0,512).trimStart().toLowerCase();
+      if(prefix.startsWith("<!doctype html")||prefix.startsWith("<html")||prefix.startsWith("{")||prefix.startsWith("[")){
+        return Response.json({error:"OpenSubtitles returned an error page instead of a subtitle. Please try another result."},{status:502});
+      }
+      // A valid SRT must contain at least one subtitle cue with a timestamp.
+      if(!/\\d{2}:\\d{2}:\\d{2}[,.]\\d{3}\\s+-->\\s+\\d{2}:\\d{2}:\\d{2}[,.]\\d{3}/.test(subtitleText)){
+        return Response.json({error:"The provider's response is not a valid SRT subtitle. Please choose another release."},{status:502});
+      }
       const rawName=String(data.file_name||("subtitle-"+fileId+".srt")).split(/[\\/]/).pop().replace(/[\\r\\n"\\\\]/g,"").trim();
       const stem=(rawName||("subtitle-"+fileId)).replace(/\\.(srt|ass|ssa|vtt|sub|txt|smi)$/i,"");
       const filename=(stem||("subtitle-"+fileId))+".srt";
       const contentType="application/x-subrip; charset=utf-8";
-      const sample=await fileResponse.clone().arrayBuffer();
-      const prefix=new TextDecoder("utf-8",{fatal:false}).decode(sample.slice(0,512)).trimStart().toLowerCase();
-      if(prefix.startsWith("<!doctype html")||prefix.startsWith("<html")||prefix.startsWith("{")||prefix.startsWith("[")){
-        return Response.json({error:"OpenSubtitles returned a web page or error instead of an SRT subtitle. Please try another subtitle result."},{status:502});
-      }
-      return new Response(fileResponse.body,{status:200,headers:{
+      return new Response(bytes,{status:200,headers:{
         "Content-Type":contentType,
         "Content-Disposition":'attachment; filename="'+filename.replace(/[^\\x20-\\x7E]/g,"_")+'"',
         "Cache-Control":"no-store",
