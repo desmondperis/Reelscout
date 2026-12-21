@@ -1181,7 +1181,7 @@ async function details(m,fromHistory=false){
      const release=a.release||a.feature_details?.movie_name||'Subtitle release';
      const uploader=a.uploader?.name||'Unknown uploader';
      const downloads=Number(a.download_count||0).toLocaleString();
-     return '<div class="subtitle-result"><div><strong>'+esc(release)+'</strong><small>'+esc(a.language||language.toUpperCase())+' · '+esc(uploader)+' · '+downloads+' downloads'+(a.moviehash_match?' · Hash match':'')+'</small></div><button type="button" data-subtitle-file="'+esc(file.file_id||'')+'" '+(!file.file_id?'disabled':'')+'>Download subtitle</button></div>';
+     return '<div class="subtitle-result"><div><strong>'+esc(release)+'</strong><small>'+esc(a.language||language.toUpperCase())+' · '+esc(uploader)+' · '+downloads+' downloads'+(a.moviehash_match?' · Exact file match':' · Title match')+'</small><small class="subtitle-filename">'+esc(file.file_name||'Subtitle file')+' · SRT download</small></div><button type="button" data-subtitle-file="'+esc(file.file_id||'')+'" '+(!file.file_id?'disabled':'')+'>Download subtitle</button></div>';
     }).join('');
     subtitleResults.querySelectorAll('[data-subtitle-file]').forEach(b=>b.addEventListener('click',async()=>{
      const fileId=b.dataset.subtitleFile;if(!fileId)return;
