@@ -213,7 +213,7 @@ export async function onRequest({ request, params, env }) {
       const response = await fetch("https://api.opensubtitles.com/api/v1/download",{
         method:"POST",
         headers:{ "Api-Key":key, "User-Agent":"ReelScout v1.0", "Accept":"application/json", "Content-Type":"application/json" },
-        body:JSON.stringify({file_id:fileId}),
+        body:JSON.stringify({file_id:fileId,sub_format:"srt"}),
         signal:AbortSignal.timeout(15000)
       });
       const data=await response.json();
@@ -227,11 +227,17 @@ export async function onRequest({ request, params, env }) {
       if(downloadUrl.protocol!=="https:"||(host!=="opensubtitles.com"&&!host.endsWith(".opensubtitles.com"))){
         return Response.json({error:"The subtitle provider returned an invalid download address."},{status:502});
       }
-      const fileResponse=await fetch(downloadUrl,{headers:{"Accept":"application/octet-stream"},signal:AbortSignal.timeout(20000)});
+      const fileResponse=await fetch(downloadUrl,{headers:{"Accept":"application/octet-stream","User-Agent":"ReelScout v1.0"},signal:AbortSignal.timeout(20000)});
       if(!fileResponse.ok||!fileResponse.body) return Response.json({error:"The subtitle file could not be retrieved from the provider."},{status:502});
       const rawName=String(data.file_name||("subtitle-"+fileId+".srt")).split(/[\\/]/).pop().replace(/[\\r\\n"\\\\]/g,"").trim();
-      const filename=rawName||("subtitle-"+fileId+".srt");
-      const contentType=fileResponse.headers.get("content-type")||"application/octet-stream";
+      const stem=(rawName||("subtitle-"+fileId)).replace(/\\.(srt|ass|ssa|vtt|sub|txt|smi)$/i,"");
+      const filename=(stem||("subtitle-"+fileId))+".srt";
+      const contentType="application/x-subrip; charset=utf-8";
+      const sample=await fileResponse.clone().arrayBuffer();
+      const prefix=new TextDecoder("utf-8",{fatal:false}).decode(sample.slice(0,512)).trimStart().toLowerCase();
+      if(prefix.startsWith("<!doctype html")||prefix.startsWith("<html")||prefix.startsWith("{")||prefix.startsWith("[")){
+        return Response.json({error:"OpenSubtitles returned a web page or error instead of an SRT subtitle. Please try another subtitle result."},{status:502});
+      }
       return new Response(fileResponse.body,{status:200,headers:{
         "Content-Type":contentType,
         "Content-Disposition":'attachment; filename="'+filename.replace(/[^\\x20-\\x7E]/g,"_")+'"',
