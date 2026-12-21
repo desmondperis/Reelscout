@@ -602,6 +602,12 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
  </div>
 <section id="infoPage" class="info-page" hidden aria-live="polite"></section>
 </main>
+<button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
+<section id="moviePage" class="movie-page" hidden>
+ <div class="movie-page-inner">
+  <div id="moviePageContent"><div class="status">Loading movie details…</div></div>
+ </div>
+</section>
 <footer class="site-footer">
   <div class="footer-brand">ReelScout</div>
   <p class="footer-description">Discover films, compare releases and find subtitles.</p>
@@ -613,12 +619,7 @@ header nav .main-nav{flex:0 0 auto;display:flex;gap:14px;white-space:nowrap}
   </nav>
   <p class="footer-copy">Movie information and services are provided by third parties. ReelScout is an independent discovery tool.</p>
   <p class="footer-copyright">© 2026 ReelScout</p>
-</footer><button id="toTop" aria-label="Back to top" title="Back to top">↑</button>
-<section id="moviePage" class="movie-page" hidden>
- <div class="movie-page-inner">
-  <div id="moviePageContent"><div class="status">Loading movie details…</div></div>
- </div>
-</section>
+</footer>
 <script>
 const OMDB_KEY='a46ea09b';
 let page=1,query='',movies=[],visibleMovies=[],total=0,peopleResults=[],tmdbSearchResults=[],catalogueRequest=0,catalogueMaxPage=0,homeMovies=[],homeRequest=0;
