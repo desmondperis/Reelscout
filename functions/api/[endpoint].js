@@ -221,7 +221,22 @@ export async function onRequest({ request, params, env }) {
         const detail = Array.isArray(data?.errors) ? data.errors.join("; ") : (data?.message || data?.error || "OpenSubtitles rejected the download.");
         return Response.json({ error:"OpenSubtitles HTTP " + response.status + ": " + detail }, { status:response.status,headers:{"Cache-Control":"no-store"} });
       }
-      return Response.json(data,{headers:{"Cache-Control":"no-store"}});
+      if(!data?.link) return Response.json({error:"OpenSubtitles did not return a download link."},{status:502});
+      const downloadUrl=new URL(data.link);
+      if(downloadUrl.protocol!=="https:"||!/(^|\\.)opensubtitles\\.com$/i.test(downloadUrl.hostname)){
+        return Response.json({error:"The subtitle provider returned an invalid download address."},{status:502});
+      }
+      const fileResponse=await fetch(downloadUrl,{headers:{"Accept":"application/octet-stream"},signal:AbortSignal.timeout(20000)});
+      if(!fileResponse.ok||!fileResponse.body) return Response.json({error:"The subtitle file could not be retrieved from the provider."},{status:502});
+      const rawName=String(data.file_name||("subtitle-"+fileId+".srt")).split(/[\\/]/).pop().replace(/[\\r\\n"\\\\]/g,"").trim();
+      const filename=rawName||("subtitle-"+fileId+".srt");
+      const contentType=fileResponse.headers.get("content-type")||"application/octet-stream";
+      return new Response(fileResponse.body,{status:200,headers:{
+        "Content-Type":contentType,
+        "Content-Disposition":'attachment; filename="'+filename.replace(/[^\\x20-\\x7E]/g,"_")+'"',
+        "Cache-Control":"no-store",
+        "X-Content-Type-Options":"nosniff"
+      }});
     } catch(error){return Response.json({error:"Subtitle download could not be started."},{status:502});}
   }
   const allowed = new Set(["list_movies", "movie_details"]);
